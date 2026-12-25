@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
+import type { CSSProperties, KeyboardEvent } from 'react'
 import './capabilities.css'
 
 /* ------------------------------------------------------------------ */
@@ -9,7 +10,8 @@ interface Capability {
   bearing: string
   degrees: number
   name: string
-  tags: string
+  /** The mini labels shown as chips inside the open panel. */
+  tags: string[]
   description: string
 }
 
@@ -18,7 +20,7 @@ const items: Capability[] = [
     bearing: '000° N',
     degrees: 0,
     name: 'Brand Strategy & Identity',
-    tags: 'POSITIONING · NAMING · VISUAL SYSTEMS',
+    tags: ['Positioning', 'Naming', 'Visual systems'],
     description:
       'We build brands that hold their shape under pressure. Clear positioning, considered naming, and visual systems engineered to scale without losing discipline.',
   },
@@ -26,7 +28,7 @@ const items: Capability[] = [
     bearing: '090° E',
     degrees: 90,
     name: 'Creative Web Development',
-    tags: 'REACT · WEBGL · THREE.JS · GSAP',
+    tags: ['React', 'WebGL', 'Three.js', 'GSAP'],
     description:
       'Performance-driven websites where motion serves intent. Every interaction is authored, every transition is earned, and the engineering is invisible.',
   },
@@ -34,7 +36,7 @@ const items: Capability[] = [
     bearing: '180° S',
     degrees: 180,
     name: 'Digital Systems & UI/UX',
-    tags: 'DESIGN SYSTEMS · PRODUCT UI · PROTOTYPING',
+    tags: ['Design systems', 'Product UI', 'Prototyping'],
     description:
       'Interface architecture that stays coherent at scale. Token-driven design systems, component libraries, and prototyping workflows built for the long term.',
   },
@@ -42,14 +44,13 @@ const items: Capability[] = [
     bearing: '270° W',
     degrees: 270,
     name: 'Motion & 3D',
-    tags: 'MOTION DESIGN · INTERACTION · REAL-TIME 3D',
+    tags: ['Motion design', 'Interaction', 'Real-time 3D'],
     description:
       'Choreographed motion and real-time 3D that reward attention. We animate with restraint — every frame has a reason, every axis has a destination.',
   },
 ]
 
-const TITLE_LINE_1 = ['WHAT', 'WE']
-const TITLE_LINE_2 = ['NAVIGATE']
+const TITLE_LINES: string[][] = [['WHAT', 'WE'], ['NAVIGATE']]
 
 /* ------------------------------------------------------------------ */
 /*  Component                                                          */
@@ -73,13 +74,13 @@ export default function CapabilitiesSection({
     if (entryFired.current) return
     entryFired.current = true
     const schedule: Array<[number, number]> = [
-      [100, 1],   // label rise
-      [280, 2],   // title words
-      [500, 3],   // lede
-      [650, 4],   // row 1
-      [740, 5],   // row 2
-      [830, 6],   // row 3
-      [920, 7],   // row 4
+      [100, 1], // label rise
+      [280, 2], // title words
+      [500, 3], // lede
+      [650, 4], // row 1
+      [740, 5], // row 2
+      [830, 6], // row 3
+      [920, 7], // row 4
     ]
     schedule.forEach(([ms, n]) =>
       timers.current.push(
@@ -87,6 +88,15 @@ export default function CapabilitiesSection({
       ),
     )
   }, [])
+
+  // ── Always clear pending timers on unmount (both trigger paths) ──
+  useEffect(
+    () => () => {
+      timers.current.forEach(clearTimeout)
+      timers.current = []
+    },
+    [],
+  )
 
   // ── Stage-driven trigger ──
   useEffect(() => {
@@ -108,25 +118,31 @@ export default function CapabilitiesSection({
       { threshold: 0.2 },
     )
     observer.observe(el)
-
-    return () => {
-      observer.disconnect()
-      timers.current.forEach(clearTimeout)
-      timers.current = []
-    }
+    return () => observer.disconnect()
   }, [triggerEntry, fireEntry])
 
   const shown = (n: number) => beat >= n
 
+  // Clicking the open row again closes it; clicking another row switches to it.
   const toggle = useCallback((idx: number) => {
     setOpenIdx((prev) => (prev === idx ? null : idx))
   }, [])
+
+  const close = useCallback(() => setOpenIdx(null), [])
+
+  // Escape closes whichever row is open.
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Escape' && openIdx !== null) close()
+  }
+
+  const TitleTag = isStandalone ? 'h1' : 'h2'
 
   return (
     <section
       ref={rootRef}
       className="cap-root"
       aria-labelledby="cap-heading"
+      onKeyDown={onKeyDown}
     >
       {/* ── Header ── */}
       <div className="cap-header">
@@ -138,61 +154,26 @@ export default function CapabilitiesSection({
             </span>
           </p>
 
-          {isStandalone ? (
-            <h1 id="cap-heading" className="cap-title">
-              <span className="cap-title-line">
-                {TITLE_LINE_1.map((word, i) => (
-                  <span className="cap-word-mask" key={word}>
-                    <span
-                      className={`cap-word${shown(2) ? ' is-in' : ''}`}
-                      style={{ transitionDelay: `${i * 90}ms` }}
-                    >
-                      {word}
+          <TitleTag id="cap-heading" className="cap-title">
+            {TITLE_LINES.map((line, lineIdx) => (
+              <span className="cap-title-line" key={lineIdx}>
+                {line.map((word, i) => {
+                  const order =
+                    TITLE_LINES.slice(0, lineIdx).reduce((n, l) => n + l.length, 0) + i
+                  return (
+                    <span className="cap-word-mask" key={word}>
+                      <span
+                        className={`cap-word${shown(2) ? ' is-in' : ''}`}
+                        style={{ transitionDelay: `${order * 90}ms` }}
+                      >
+                        {word}
+                      </span>
                     </span>
-                  </span>
-                ))}
+                  )
+                })}
               </span>
-              <span className="cap-title-line">
-                {TITLE_LINE_2.map((word, i) => (
-                  <span className="cap-word-mask" key={word}>
-                    <span
-                      className={`cap-word${shown(2) ? ' is-in' : ''}`}
-                      style={{ transitionDelay: `${(TITLE_LINE_1.length + i) * 90}ms` }}
-                    >
-                      {word}
-                    </span>
-                  </span>
-                ))}
-              </span>
-            </h1>
-          ) : (
-            <h2 id="cap-heading" className="cap-title">
-              <span className="cap-title-line">
-                {TITLE_LINE_1.map((word, i) => (
-                  <span className="cap-word-mask" key={word}>
-                    <span
-                      className={`cap-word${shown(2) ? ' is-in' : ''}`}
-                      style={{ transitionDelay: `${i * 90}ms` }}
-                    >
-                      {word}
-                    </span>
-                  </span>
-                ))}
-              </span>
-              <span className="cap-title-line">
-                {TITLE_LINE_2.map((word, i) => (
-                  <span className="cap-word-mask" key={word}>
-                    <span
-                      className={`cap-word${shown(2) ? ' is-in' : ''}`}
-                      style={{ transitionDelay: `${(TITLE_LINE_1.length + i) * 90}ms` }}
-                    >
-                      {word}
-                    </span>
-                  </span>
-                ))}
-              </span>
-            </h2>
-          )}
+            ))}
+          </TitleTag>
         </div>
 
         <p className={`cap-lede cap-rise${shown(3) ? ' is-in' : ''}`}>
@@ -213,8 +194,10 @@ export default function CapabilitiesSection({
             <li
               key={item.bearing}
               className={`cap-row${shown(rowBeat) ? ' is-in' : ''}${isOpen ? ' is-open' : ''}`}
+              // Tells the custom cursor this row is a black surface when open.
+              data-cursor-tone={isOpen ? 'dark' : undefined}
             >
-              {/* Black wipe panel */}
+              {/* Black block that sweeps in when the row opens */}
               <div className="cap-wipe" aria-hidden="true" />
 
               <button
@@ -230,14 +213,12 @@ export default function CapabilitiesSection({
                   <span className="cap-name-wrap">
                     <span className="cap-name">{item.name}</span>
                   </span>
-                  <span className="cap-tags">{item.tags}</span>
+                  <span className="cap-tags">{item.tags.join(' · ')}</span>
                   <span className="cap-toggle-cell">
                     <span
                       className={`cap-toggle${isOpen ? ' is-on' : ''}`}
                       role="presentation"
-                    >
-                      <span className="cap-toggle-knob" />
-                    </span>
+                    />
                   </span>
                 </span>
               </button>
@@ -247,9 +228,28 @@ export default function CapabilitiesSection({
                 className="cap-desc-wrap"
                 role="region"
                 aria-labelledby={btnId}
+                aria-hidden={!isOpen}
               >
                 <div className="cap-desc-inner">
-                  <p className="cap-desc">{item.description}</p>
+                  {/* Clicking anywhere in the panel also closes the row */}
+                  <div className="cap-panel" onClick={close}>
+                    <p className="cap-desc">{item.description}</p>
+
+                    <div className="cap-scope">
+                      <p className="cap-scope-title">Scope</p>
+                      <ul className="cap-chips" role="list">
+                        {item.tags.map((tag, k) => (
+                          <li
+                            className="cap-chip"
+                            key={tag}
+                            style={{ '--k': k } as CSSProperties}
+                          >
+                            {tag}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
                 </div>
               </div>
             </li>

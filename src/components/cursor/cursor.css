@@ -1,19 +1,35 @@
 /* ==========================================================================
-   CUSTOM CURSOR — editorial compass cursor
-   Enabled only for (hover: hover) and (pointer: fine), and disabled under
+   CUSTOM CURSOR — precision cursor (prefix: cur-)
+   Enabled only for (hover: hover) and (pointer: fine); disabled under
    prefers-reduced-motion.
-   Dot: 6px solid white, 1px black outline.
-   Ring: 30px, 1px white with 1px black outline, 4 cardinal ticks (N/E/S/W).
-   Lerps 0.18/frame, stops after 1s stillness.
-   Prefix: cur-
+
+   Default: #000000 (black) on light / non-dark sections.
+   Dark sections (.on-dark): #FFFFFF (white) so green accents stay true.
+
+   States
+     default      6px dot + 30px hairline ring
+     interactive  ring grows to 46px and takes a soft tint
+     view         ring becomes an 84px solid disc carrying the VIEW label
+     text         dot becomes a thin I-beam, ring hides
+     pressed      dot and ring contract slightly
    ========================================================================== */
 
 .cur-root {
+  --cur-c: #000000; /* default black cursor on light/non-dark surfaces */
+  --cur-ring-border: rgba(0, 0, 0, 0.55);
+  --cur-ink: #ffffff; /* text colour that sits on a solid cursor disc */
   position: fixed;
   inset: 0;
   z-index: 9999;
   pointer-events: none;
   display: none;
+  transition: opacity 0.2s ease;
+}
+
+.cur-root.on-dark {
+  --cur-c: #ffffff;
+  --cur-ring-border: rgba(255, 255, 255, 0.82);
+  --cur-ink: #000000;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -28,7 +44,172 @@
   }
 }
 
-/* 6px solid white circle with 1px black outer edge */
+/* Hidden when inactive or left the window */
+.cur-root:not(.is-live) {
+  opacity: 0;
+}
+
+/* ---------- Dot: exact pointer position ---------- */
+
+.cur-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--cur-c);
+  pointer-events: none;
+  will-change: transform;
+  transition:
+    width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+/* ---------- Ring: hairline that trails the dot ---------- */
+
+.cur-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  border: 1px solid var(--cur-c);
+  border: 1px solid var(--cur-ring-border);
+  background: transparent;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  transition:
+    width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    opacity 0.25s ease;
+}
+
+/* Fill layer: sits behind the VIEW label, fades in for interactive / view */
+.cur-ring::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: var(--cur-c);
+  opacity: 0;
+  transition:
+    opacity 0.28s ease,
+    background-color 0.2s ease;
+}
+
+/* Compass ticks are not used any more (markup kept in TSX) */
+.cur-ticks {
+  display: none;
+}
+
+/* ---------- VIEW label ---------- */
+
+.cur-view-label {
+  position: relative;
+  z-index: 1;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--cur-ink);
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- Interactive (links / buttons) ---------- */
+
+.cur-root.is-interactive .cur-ring {
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+}
+
+.cur-root.is-interactive .cur-ring::before {
+  opacity: 0.14;
+}
+
+/* ---------- data-cursor="view" ---------- */
+
+.cur-root.is-view .cur-ring {
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+}
+
+.cur-root.is-view .cur-ring::before {
+  opacity: 1;
+}
+
+.cur-root.is-view .cur-dot {
+  opacity: 0;
+}
+
+.cur-root.is-view .cur-view-label {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ---------- Text fields: thin I-beam ---------- */
+
+.cur-root.is-text .cur-dot {
+  width: 2px;
+  height: 22px;
+  margin: -11px 0 0 -1px;
+  border-radius: 1px;
+}
+
+.cur-root.is-text .cur-ring {
+  opacity: 0;
+}
+
+/* ---------- Pressed (ring scale is handled in SiteCursor.tsx) ---------- */
+
+.cur-root.is-pressed .cur-dot {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+}
+
+/* ==========================================================================
+   PREVIOUS CURSOR — editorial compass cursor (kept for reference).
+   To restore it: delete or comment out the rules above, then un-comment
+   this block and the matching markup in SiteCursor.tsx.
+   ==========================================================================
+
+.cur-root {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cur-root { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cur-root { display: none !important; }
+}
+
 .cur-dot {
   position: fixed;
   top: 0;
@@ -44,7 +225,6 @@
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
 }
 
-/* 30px ring, 1px solid white with 1px black outer edge */
 .cur-ring {
   position: fixed;
   top: 0;
@@ -68,7 +248,6 @@
     opacity 0.2s ease;
 }
 
-/* Cardinal tick marks container */
 .cur-ticks {
   position: absolute;
   inset: 0;
@@ -82,39 +261,11 @@
   box-shadow: 0 0 0 1px #000000;
 }
 
-/* North */
-.cur-tick-n {
-  top: -4px;
-  left: calc(50% - 0.5px);
-  width: 1px;
-  height: 4px;
-}
+.cur-tick-n { top: -4px; left: calc(50% - 0.5px); width: 1px; height: 4px; }
+.cur-tick-s { bottom: -4px; left: calc(50% - 0.5px); width: 1px; height: 4px; }
+.cur-tick-e { right: -4px; top: calc(50% - 0.5px); width: 4px; height: 1px; }
+.cur-tick-w { left: -4px; top: calc(50% - 0.5px); width: 4px; height: 1px; }
 
-/* South */
-.cur-tick-s {
-  bottom: -4px;
-  left: calc(50% - 0.5px);
-  width: 1px;
-  height: 4px;
-}
-
-/* East */
-.cur-tick-e {
-  right: -4px;
-  top: calc(50% - 0.5px);
-  width: 4px;
-  height: 1px;
-}
-
-/* West */
-.cur-tick-w {
-  left: -4px;
-  top: calc(50% - 0.5px);
-  width: 4px;
-  height: 1px;
-}
-
-/* Label for data-cursor="view" */
 .cur-view-label {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 9px;
@@ -128,7 +279,6 @@
   user-select: none;
 }
 
-/* Interactive hover state: ring 48px, ticks rotate 45deg, dot shrinks */
 .cur-root.is-interactive .cur-ring {
   width: 48px;
   height: 48px;
@@ -136,15 +286,9 @@
   border-color: rgba(255, 255, 255, 0.9);
 }
 
-.cur-root.is-interactive .cur-ticks {
-  transform: rotate(45deg);
-}
+.cur-root.is-interactive .cur-ticks { transform: rotate(45deg); }
+.cur-root.is-interactive .cur-dot { transform: scale(0.5); }
 
-.cur-root.is-interactive .cur-dot {
-  transform: scale(0.5);
-}
-
-/* View hover state: ring 64px, view label visible, dot hidden */
 .cur-root.is-view .cur-ring {
   width: 64px;
   height: 64px;
@@ -153,31 +297,13 @@
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8);
 }
 
-.cur-root.is-view .cur-ticks {
-  transform: rotate(45deg);
-  opacity: 0.4;
-}
+.cur-root.is-view .cur-ticks { transform: rotate(45deg); opacity: 0.4; }
+.cur-root.is-view .cur-dot { opacity: 0; }
+.cur-root.is-view .cur-view-label { opacity: 1; transform: scale(1); }
 
-.cur-root.is-view .cur-dot {
-  opacity: 0;
-}
+.cur-root.is-pressed .cur-ring { transform: scale(0.85); }
+.cur-root.is-pressed .cur-dot { transform: scale(0.7); }
 
-.cur-root.is-view .cur-view-label {
-  opacity: 1;
-  transform: scale(1);
-}
+.cur-root:not(.is-live) { opacity: 0; }
 
-/* Pressed state: scales down slightly */
-.cur-root.is-pressed .cur-ring {
-  transform: scale(0.85);
-}
-
-.cur-root.is-pressed .cur-dot {
-  transform: scale(0.7);
-}
-
-/* Hidden when inactive or left the window */
-.cur-root:not(.is-live) {
-  opacity: 0;
-}
-
+========================================================================== */

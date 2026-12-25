@@ -1,14 +1,22 @@
+// pricing/pricingData.ts
 /**
  * PRICING & PLANS DATA
  *
- * Tier definitions and deliverables matching VEBMORE's studio standards.
+ * Tier definitions, structured comparison specs, and deliverables matching VEBMORE's studio standards.
  */
 
 import { PHONES } from '../contact/contactData'
 
 export interface PlanFeature {
+  lead: string
   text: string
   highlight?: boolean
+}
+
+export interface PlanSpecMetric {
+  label: string
+  value: string
+  accent?: boolean
 }
 
 export interface PricingPlan {
@@ -22,11 +30,21 @@ export interface PricingPlan {
   priceSuffix?: string
   popular?: boolean
   maintenance: string
+  maintenanceShort: string
   pages: string
+  pagesShort: string
   hosting: string
+  hostingShort: string
+  specs: [PlanSpecMetric, PlanSpecMetric, PlanSpecMetric]
+  includesPrefix?: string
   features: PlanFeature[]
   ctaText: string
   whatsappGreeting: string
+}
+
+export interface SpecializedDeliverable {
+  title: string
+  detail: string
 }
 
 export interface SpecializedTier {
@@ -38,9 +56,17 @@ export interface SpecializedTier {
   price: string
   priceNote: string
   maintenance: string
-  deliverables: string[]
+  deliverables: SpecializedDeliverable[]
   ctaText: string
   whatsappGreeting: string
+}
+
+export interface ComparisonRow {
+  feature: string
+  starter: string
+  pro: string
+  plus: string
+  specialized: string
 }
 
 const PRIMARY_PHONE_DIGITS = PHONES[0]?.digits ?? '919427550414'
@@ -55,22 +81,50 @@ export const CORE_PLANS: PricingPlan[] = [
     index: '01',
     name: 'STARTER',
     category: 'SPRINT PRESENCE',
-    tagline: 'HIGH-IMPACT LANDING PAGE & CONCISE STUDIO PRESENCE',
+    tagline: 'High-impact landing page & concise studio presence.',
     price: '₹5,999',
     priceNumeric: 5999,
-    priceSuffix: 'ONE-TIME',
-    maintenance: '6 MONTHS FREE MAINTENANCE',
-    pages: 'UP TO 2 WEB PAGES (1 LONG SCROLLABLE + 1 SHORT SUB-PAGE)',
-    hosting: 'FREE HOSTING INCLUDED · DOMAIN CHARGES DIFFER (AT ACTUALS)',
-    features: [
-      { text: 'UP TO 2 WEB PAGES (1 LONG SCROLLABLE + 1 SHORT PAGE)' },
-      { text: '6 MONTHS FREE STUDIO MAINTENANCE', highlight: true },
-      { text: 'FREE HIGH-SPEED CLOUD HOSTING (DOMAIN CHARGES DIFFER)' },
-      { text: 'MOBILE, TABLET & DESKTOP RESPONSIVE ARCHITECTURE' },
-      { text: 'SUB-SECOND CORE WEB VITALS PERFORMANCE' },
-      { text: 'DIRECT WHATSAPP INSTANT CONTACT INTEGRATION', highlight: true },
+    priceSuffix: 'One-Time',
+    maintenance: '6 Months Free Maintenance',
+    maintenanceShort: '6 Mos Free',
+    pages: 'Up to 2 Web Pages (1 Long Scrollable + 1 Short Sub-Page)',
+    pagesShort: 'Up to 2 Pages',
+    hosting: 'Free Hosting Included · Domain Charges Differ (At Actuals)',
+    hostingShort: 'Free Hosting',
+    specs: [
+      { label: 'Pages', value: 'Up to 2' },
+      { label: 'Free Care', value: '6 Months', accent: true },
+      { label: 'Hosting', value: 'Free Cloud' },
     ],
-    ctaText: 'START WITH STARTER ↗',
+    features: [
+      {
+        lead: 'Up to 2 web pages',
+        text: '(1 long scrollable + 1 short sub-page)',
+      },
+      {
+        lead: '6 months free studio maintenance',
+        text: 'included post-launch',
+        highlight: true,
+      },
+      {
+        lead: 'Free high-speed cloud hosting',
+        text: '(domain charges at actuals)',
+      },
+      {
+        lead: 'Responsive architecture',
+        text: 'across mobile, tablet & desktop',
+      },
+      {
+        lead: 'Sub-second Core Web Vitals',
+        text: 'speed & SEO foundation',
+      },
+      {
+        lead: 'Direct WhatsApp integration',
+        text: 'for instant customer inquiries',
+        highlight: true,
+      },
+    ],
+    ctaText: 'Start with Starter ↗',
     whatsappGreeting: `Hello VEBMORE,
 
 I would like to get started with the STARTER Plan (₹5,999).
@@ -86,24 +140,53 @@ Please share the onboarding details and kickoff timeline.`,
     index: '02',
     name: 'PRO',
     category: 'STUDIO STANDARD',
-    tagline: 'COMPLETE DIGITAL NARRATIVE WITH BESPOKE MOTION CHOREOGRAPHY',
+    tagline: 'Complete digital narrative with bespoke motion choreography.',
     price: '₹11,999',
     priceNumeric: 11999,
-    priceSuffix: 'ONE-TIME',
+    priceSuffix: 'One-Time',
     popular: true,
-    maintenance: '1 YEAR FREE MAINTENANCE',
-    pages: '5–7 WEB PAGES (UP TO 3 EXTENDABLE LONG-SCROLL PAGES)',
-    hosting: 'FREE HOSTING INCLUDED · DOMAIN CHARGES DIFFER (AT ACTUALS)',
-    features: [
-      { text: 'AT MAX 5–7 WEB PAGES (UP TO 3 LONG-SCROLL PAGES)' },
-      { text: '1 YEAR FREE STUDIO MAINTENANCE', highlight: true },
-      { text: 'EVERYTHING IN STARTER WITH UPGRADED ARCHITECTURE' },
-      { text: 'HIGH-CLASS ANIMATION & CHOREOGRAPHED SCROLL EFFECTS', highlight: true },
-      { text: 'CONTACT BUTTONS WITH PRE-FILLED MESSAGING' },
-      { text: 'INTERACTIVE CONTACT FORM WITH AUTOMATED VALIDATION', highlight: true },
-      { text: 'FREE HIGH-SPEED HOSTING (DOMAIN CHARGES DIFFER)' },
+    maintenance: '1 Year Free Maintenance',
+    maintenanceShort: '1 Yr Free',
+    pages: '5–7 Web Pages (Up to 3 Extendable Long-Scroll Pages)',
+    pagesShort: '5–7 Pages',
+    hosting: 'Free Hosting Included · Domain Charges Differ (At Actuals)',
+    hostingShort: 'Free Hosting',
+    specs: [
+      { label: 'Pages', value: '5–7 Pages' },
+      { label: 'Free Care', value: '1 Full Year', accent: true },
+      { label: 'Hosting', value: 'Free Cloud' },
     ],
-    ctaText: 'CHOOSE PRO PLAN ↗',
+    includesPrefix: 'Everything in Starter, upgraded with:',
+    features: [
+      {
+        lead: 'Up to 5–7 web pages',
+        text: '(up to 3 extendable long-scroll pages)',
+      },
+      {
+        lead: '1 year free studio maintenance',
+        text: '& priority content updates',
+        highlight: true,
+      },
+      {
+        lead: 'High-class animations',
+        text: '& choreographed scroll effects',
+        highlight: true,
+      },
+      {
+        lead: 'Smart contact buttons',
+        text: 'with pre-filled WhatsApp messaging',
+      },
+      {
+        lead: 'Interactive contact form',
+        text: 'with automated input validation',
+        highlight: true,
+      },
+      {
+        lead: 'Free high-speed cloud hosting',
+        text: '(domain charges at actuals)',
+      },
+    ],
+    ctaText: 'Choose Pro Plan ↗',
     whatsappGreeting: `Hello VEBMORE,
 
 I am interested in building our digital presence with the PRO Plan (₹11,999).
@@ -119,23 +202,52 @@ Let's discuss my project details and get started.`,
     index: '03',
     name: 'PLUS',
     category: 'FLAGSHIP SYSTEM',
-    tagline: 'FLAGSHIP WEB PLATFORM WITH CUSTOM CMS & MEDIA SERVER',
+    tagline: 'Flagship web platform with custom CMS & dedicated media server.',
     price: '₹24,499',
     priceNumeric: 24499,
-    priceSuffix: 'ONE-TIME',
-    maintenance: '2 YEARS FREE MAINTENANCE',
-    pages: 'UP TO 20 EXTENSIVE WEB PAGES',
-    hosting: 'FREE HOSTING + FREE DATABASE SERVER FOR IMAGE STORAGE',
-    features: [
-      { text: 'UP TO 20 EXTENSIVE WEB PAGES' },
-      { text: '2 YEARS FREE STUDIO MAINTENANCE', highlight: true },
-      { text: 'HIGH-QUALITY FLUID SCROLLABLE STORYTELLING & ANIMATIONS' },
-      { text: 'FREE DATABASE SERVER FOR IMAGE STORAGE', highlight: true },
-      { text: 'ADMIN DASHBOARD TO UPDATE DETAILS & ADD/DELETE IMAGES', highlight: true },
-      { text: 'FREE HOSTING INCLUDED (DOMAIN CHARGES DIFFER)' },
-      { text: 'EDGE CDN ASSET OPTIMIZATION & PRIORITY TECHNICAL SUPPORT' },
+    priceSuffix: 'One-Time',
+    maintenance: '2 Years Free Maintenance',
+    maintenanceShort: '2 Yrs Free',
+    pages: 'Up to 20 Extensive Web Pages',
+    pagesShort: 'Up to 20 Pages',
+    hosting: 'Free Hosting + Free Database Server for Image Storage',
+    hostingShort: 'Hosting + DB',
+    specs: [
+      { label: 'Pages', value: 'Up to 20' },
+      { label: 'Free Care', value: '2 Full Years', accent: true },
+      { label: 'Server', value: 'Hosting + DB' },
     ],
-    ctaText: 'BUILD WITH PLUS ↗',
+    includesPrefix: 'Everything in Pro, scaled with:',
+    features: [
+      {
+        lead: 'Up to 20 extensive web pages',
+        text: 'for multi-service brands',
+      },
+      {
+        lead: '2 years free studio maintenance',
+        text: '& ongoing technical care',
+        highlight: true,
+      },
+      {
+        lead: 'Custom Admin Dashboard (CMS)',
+        text: 'to edit details & add/delete images',
+        highlight: true,
+      },
+      {
+        lead: 'Free database server',
+        text: 'dedicated for image storage',
+        highlight: true,
+      },
+      {
+        lead: 'Fluid scrollable storytelling',
+        text: '& bespoke motion design',
+      },
+      {
+        lead: 'Free hosting + Edge CDN',
+        text: 'asset optimization (domain at actuals)',
+      },
+    ],
+    ctaText: 'Build with Plus ↗',
     whatsappGreeting: `Hello VEBMORE,
 
 I want to build our digital presence with the PLUS Flagship Platform (₹24,499).
@@ -154,20 +266,37 @@ export const SPECIALIZED_TIER: SpecializedTier = {
   name: 'E-BOOKING / E-COMMERCE',
   badge: 'SPECIALIZED ARCHITECTURE',
   tagline:
-    'CUSTOM TRANSACTIONAL ENGINES, REAL-TIME BOOKING SYSTEMS, OR END-TO-END DIGITAL STOREFRONTS BUILT FOR SCALE.',
-  price: 'STARTING FROM ₹31,999',
-  priceNote: 'FINAL PRICE DECIDED UPON ARCHITECTURAL DISCUSSION',
-  maintenance: '18 MONTHS FREE MAINTENANCE',
+    'Custom transactional engines, real-time booking systems, or end-to-end digital storefronts built for scale.',
+  price: 'Starting from ₹31,999',
+  priceNote: 'Final price decided upon architectural discussion',
+  maintenance: '18 Months Free Maintenance',
   deliverables: [
-    'FULL E-COMMERCE STOREFRONT OR REAL-TIME BOOKING / RESERVATION ENGINE',
-    '18 MONTHS FREE DEDICATED MAINTENANCE & MONITORING',
-    'SECURE MULTI-GATEWAY PAYMENT PROCESSING (UPI, CARDS, NETBANKING)',
-    'DYNAMIC INVENTORY MANAGEMENT OR APPOINTMENTS & CALENDAR SCHEDULING',
-    'ADMIN DASHBOARD WITH ORDER/BOOKING MANAGEMENT & ANALYTICS',
-    'AUTOMATED CUSTOMER TRANSACTION ALERTS (EMAIL / WHATSAPP)',
-    'DEDICATED DATABASE SERVER & CLOUD INFRASTRUCTURE DEPLOYMENT',
+    {
+      title: 'Storefront or Booking Engine',
+      detail: 'Full e-commerce catalog or real-time reservation system',
+    },
+    {
+      title: 'Multi-Gateway Payments',
+      detail: 'Seamless UPI, Cards & NetBanking checkout',
+    },
+    {
+      title: 'Inventory & Slot Scheduling',
+      detail: 'Dynamic stock tracking or appointment calendar control',
+    },
+    {
+      title: 'Admin Order Analytics',
+      detail: 'Central dashboard for sales, bookings & customer data',
+    },
+    {
+      title: 'Automated Alerts',
+      detail: 'Instant Email & WhatsApp order/booking confirmations',
+    },
+    {
+      title: '18 Months Free Care + Cloud DB',
+      detail: 'Dedicated database server, monitoring & maintenance',
+    },
   ],
-  ctaText: 'DISCUSS ARCHITECTURE ↗',
+  ctaText: 'Discuss Architecture ↗',
   whatsappGreeting: `Hello VEBMORE,
 
 I would like to discuss a custom project for the E-BOOKING / E-COMMERCE Tier (Starting from ₹31,999).
@@ -178,3 +307,62 @@ I would like to discuss a custom project for the E-BOOKING / E-COMMERCE Tier (St
 
 Let's schedule an architectural discussion to finalize our scope and quotation.`,
 }
+
+export const COMPARISON_ROWS: ComparisonRow[] = [
+  {
+    feature: 'Investment',
+    starter: '₹5,999 One-Time',
+    pro: '₹11,999 One-Time',
+    plus: '₹24,499 One-Time',
+    specialized: 'From ₹31,999',
+  },
+  {
+    feature: 'Page Scope',
+    starter: 'Up to 2 Pages (1 Long + 1 Short)',
+    pro: '5–7 Pages (Up to 3 Long-Scroll)',
+    plus: 'Up to 20 Extensive Pages',
+    specialized: 'Custom Full-Stack Platform',
+  },
+  {
+    feature: 'Free Maintenance',
+    starter: '6 Months Free',
+    pro: '1 Year Free',
+    plus: '2 Years Free',
+    specialized: '18 Months Free',
+  },
+  {
+    feature: 'Hosting & Storage',
+    starter: 'Free Cloud Hosting*',
+    pro: 'Free Cloud Hosting*',
+    plus: 'Free Hosting + Image DB Server*',
+    specialized: 'Dedicated Cloud + Database',
+  },
+  {
+    feature: 'Motion & Animations',
+    starter: 'Clean Responsive Polish',
+    pro: 'Choreographed Scroll Effects',
+    plus: 'Fluid Scroll Storytelling',
+    specialized: 'Custom Interactive UX',
+  },
+  {
+    feature: 'Leads & Forms',
+    starter: 'Direct WhatsApp Button',
+    pro: 'Pre-filled WhatsApp + Validated Form',
+    plus: 'Pre-filled WhatsApp + Validated Form',
+    specialized: 'Auto Email / WhatsApp Alerts',
+  },
+  {
+    feature: 'Admin Dashboard',
+    starter: '—',
+    pro: '—',
+    plus: 'Full Content & Image Manager',
+    specialized: 'Orders, Inventory & Analytics',
+  },
+  {
+    feature: 'Payments & Booking',
+    starter: '—',
+    pro: '—',
+    plus: '—',
+    specialized: 'UPI, Cards, NetBanking & Slots',
+  },
+]

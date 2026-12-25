@@ -52,15 +52,19 @@
 }
 
 .ab-left {
+  position: relative;
   min-width: 0;
 }
 
 /* ---------- The ABOUT label and its green quotation marks ---------- */
 
 .ab-label {
+  position: relative;
   display: flex;
   align-items: baseline;
   gap: 0.6em;
+  /* The marks leave this row to open over the title, so the label never changes
+     size or height: the row keeps its space in every state. */
   margin: 0 0 clamp(20px, 3.4vh, 34px);
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: clamp(0.68rem, 1.1vw, 0.82rem);
@@ -71,7 +75,28 @@
   color: #000;
 }
 
+/* Closed state: the word stays with the pair — it is only revealed once the marks
+   have parted, so it reads as being set free by them rather than fading in on its
+   own. */
+.ab-label-text {
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity 0.55s ease-out 0.18s,
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+}
+
+.ab-root.is-opening .ab-label-text {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* The pair sits in the flow in the open state. Each mark is positioned on its own
+   transform, so the closed state can seat the pair over the title's first letter
+   without the label or the title line ever moving. */
 .ab-quotes {
+  position: relative;
+  display: inline-block;
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 1.05em;
   font-weight: 700;
@@ -82,9 +107,98 @@
   margin-left: -0.24em;
 }
 
+.ab-quote {
+  display: inline-block;
+  transform: translate(0, 0) rotate(0deg);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* Open: the pair closes up into the reading quotation (“”). */
+.ab-root.is-opening .ab-quote-open {
+  transform: translate(0, 0) rotate(0deg);
+}
+
+.ab-root.is-opening .ab-quote-close {
+  transform: translate(-0.14em, 0) rotate(0deg);
+  transition-delay: 0.08s;
+}
+
+/* Closed: the pair stacks into one mark, lifted out of the label row onto the
+   title's first letter. The offsets are tuned for the desktop type scale. */
+.ab-quote-open {
+  transform: translate(-0.2em, clamp(56px, 5.6vw, 116px)) rotate(-4deg) scale(1.1);
+}
+
+.ab-quote-close {
+  transform: translate(-0.2em, clamp(56px, 5.6vw, 116px)) rotate(-4deg) scale(1.1);
+  transition-delay: 0.06s;
+}
+
+/* ---------- Compass corner ticks ---------- */
+
+/* Four hairlines at the composition's corners, drawn in from their own edges. */
+.ab-frame {
+  position: absolute;
+  inset: -10px -2px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ab-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 0 solid rgba(0, 0, 0, 0.28);
+  transition:
+    width 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.5s ease-out;
+  opacity: 0;
+}
+
+.ab-corner-tl {
+  top: 0;
+  left: 0;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+
+.ab-corner-tr {
+  top: 0;
+  right: 0;
+  border-top-width: 1px;
+  border-right-width: 1px;
+  transition-delay: 0.06s;
+}
+
+.ab-corner-bl {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+  transition-delay: 0.06s;
+}
+
+.ab-corner-br {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 1px;
+  border-right-width: 1px;
+  transition-delay: 0.12s;
+}
+
+.ab-root.is-opening .ab-corner {
+  width: 22px;
+  height: 22px;
+  opacity: 1;
+}
+
 /* ---------- The title ---------- */
 
 .ab-title {
+  position: relative;
+  z-index: 1;
   margin: 0 0 clamp(24px, 4vh, 40px);
   font-family: 'Bebas Neue', 'Anton', system-ui, sans-serif;
   font-weight: 400;
@@ -126,7 +240,7 @@
   transform: translateY(105%);
   opacity: 0;
   transition:
-    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.86s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.5s ease-out;
   will-change: transform, opacity;
 }
@@ -147,7 +261,9 @@
 /* ---------- The paragraph ---------- */
 
 .ab-copy {
+  position: relative;
   max-width: 46ch;
+  padding-top: clamp(16px, 2.4vh, 24px);
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: clamp(0.68rem, 1vw, 0.8rem);
   font-weight: 400;
@@ -155,6 +271,36 @@
   letter-spacing: 0.055em;
   text-transform: uppercase;
   color: #000;
+  /* Held back until the opening beat has drawn the rule above it. */
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.7s ease-out,
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The rule above the copy is drawn in; without it the paragraph would simply
+   appear with nothing separating it from the title. */
+.ab-copy::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.12);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ab-copy.is-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ab-copy.is-in::before {
+  transform: scaleX(1);
 }
 
 .ab-copy p {
@@ -170,8 +316,38 @@
 /* ---------- The birds plate ---------- */
 
 .ab-right {
+  position: relative;
   margin: 0;
   min-width: 0;
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.8s ease-out,
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ab-right.is-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* The plate's outline is drawn in from its left edge, so the figure arrives as a
+   frame rather than as a card that pops. */
+.ab-right::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: #000;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+}
+
+.ab-right.is-in::before {
+  transform: scaleY(1);
 }
 
 .ab-plate {
@@ -213,6 +389,8 @@
 
 /* ---------- Shared reveal utility ---------- */
 
+/* Kept for the existing markup contract; the composition itself now uses the
+   named per-element states above. */
 .ab-rise {
   opacity: 0;
   transform: translateY(14px);
@@ -244,6 +422,12 @@
     font-size: clamp(2.9rem, 13vw, 5.2rem);
   }
 
+  /* The marks seat over this smaller title. */
+  .ab-quote-open,
+  .ab-quote-close {
+    transform: translate(-0.2em, clamp(40px, 11vw, 78px)) rotate(-4deg) scale(1.1);
+  }
+
   .ab-copy {
     max-width: none;
   }
@@ -255,7 +439,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ab-word,
-  .ab-rise {
+  .ab-word.is-in,
+  .ab-copy,
+  .ab-copy.is-in,
+  .ab-right,
+  .ab-right.is-in,
+  .ab-label-text,
+  .ab-quote,
+  .ab-corner,
+  .ab-copy::before,
+  .ab-right::before {
     transition: none;
   }
 
@@ -264,8 +457,23 @@
     opacity: 1;
   }
 
-  .ab-rise {
+  .ab-copy,
+  .ab-right,
+  .ab-label-text {
     transform: none;
     opacity: 1;
+  }
+
+  .ab-copy::before,
+  .ab-right::before {
+    transform: none;
+  }
+
+  .ab-corner {
+    opacity: 1;
+  }
+
+  .ab-quote {
+    transform: none;
   }
 }

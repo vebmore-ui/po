@@ -1,198 +1,489 @@
-/* ------------------------------------------------------------------
-   VEBMORE — Tech stack panel (stage panel 3)
-   A solid brand-green plate that arrives blank while the track slides,
-   then reveals a 5×3 grid of translucent white technology tiles.
-   All classes prefixed `ts-`.
-   ------------------------------------------------------------------ */
+/* techstack.css */
 
-/* ---------- Panel root ---------- */
-
+/* ---------- Root & tokens ---------- */
 .ts-root {
+  --ts-green: #13ff00;
+  --ts-green-deep: #0f8f4b;
+  --ts-line: rgba(255, 255, 255, 0.22);
+  --ts-pop-ms: 520ms;
+  --ts-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
   position: relative;
   width: 100%;
   height: 100%;
-  background: #0f8f4b;
-  /* Hairline seam on the left edge, matching the stage's divider style. */
-  border-left: 1px solid rgba(0, 0, 0, 0.1);
+  background: #040404;
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
   box-sizing: border-box;
   overflow: hidden;
+  isolation: isolate;
+}
+
+/* Faint dot grid, fading out toward the edges */
+.ts-root::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse at 65% 35%, #000 0%, transparent 78%);
+  mask-image: radial-gradient(ellipse at 65% 35%, #000 0%, transparent 78%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Slow drifting green aura */
+.ts-root::before {
+  content: '';
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  top: -25vmax;
+  right: -20vmax;
+  background: radial-gradient(
+    circle at center,
+    rgba(19, 255, 0, 0.1) 0%,
+    rgba(15, 143, 75, 0.05) 38%,
+    transparent 68%
+  );
+  pointer-events: none;
+  z-index: 0;
+  animation: tsAura 18s ease-in-out infinite alternate;
+}
+
+@keyframes tsAura {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-10vmax, 12vmax, 0) scale(1.12);
+  }
 }
 
 .ts-inner {
   position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: var(--panel-pad-top) clamp(20px, 6vw, 104px) clamp(30px, 5vh, 60px);
+  padding: var(--panel-pad-top, clamp(72px, 10vh, 120px)) clamp(20px, 6vw, 104px)
+    clamp(30px, 5vh, 60px);
   box-sizing: border-box;
 }
 
-/* ---------- Labels ---------- */
+/* ---------- Header & caption ---------- */
+.ts-header-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 clamp(20px, 3.4vh, 34px);
+}
 
 .ts-label {
-  margin: 0 0 clamp(20px, 3.4vh, 34px);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(0.68rem, 1.1vw, 0.82rem);
-  font-weight: 500;
-  letter-spacing: 0.34em;
+  font-size: clamp(0.76rem, 1.2vw, 0.92rem);
+  font-weight: 600;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: #000;
+  white-space: nowrap;
+  color: #ffffff;
+}
+
+.ts-label-dot {
+  position: relative;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ts-green);
+  box-shadow: 0 0 12px rgba(19, 255, 0, 0.8);
+}
+
+.ts-label-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--ts-green);
+  animation: tsPing 2.6s ease-out infinite;
+}
+
+@keyframes tsPing {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+/* Hairline between label and subtag; draws in left → right */
+.ts-rule {
+  flex: 1;
+  min-width: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.06));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.8s var(--ts-ease) 0.2s;
+}
+
+.ts-rule.is-in {
+  transform: scaleX(1);
+}
+
+.ts-subtag {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(0.62rem, 0.88vw, 0.72rem);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .ts-caption {
   margin: clamp(20px, 3.4vh, 34px) 0 0;
   align-self: flex-end;
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(0.6rem, 0.86vw, 0.7rem);
-  font-weight: 400;
-  letter-spacing: 0.24em;
+  font-size: clamp(0.64rem, 0.9vw, 0.74rem);
+  font-weight: 500;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(0, 0, 0, 0.75);
+  color: rgba(255, 255, 255, 0.7);
 }
 
-/* Labels fade in only after the tiles have started popping — the green
-   plate reads completely blank while it slides into place. */
-.ts-fade {
+.ts-rise {
   opacity: 0;
-  transition: opacity 0.6s ease-out 0.3s;
+  transform: translateY(10px);
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s ease-out;
 }
 
-.ts-fade.is-in {
+.ts-rise.is-in {
   opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.55s ease-out 0.15s,
+    transform 0.55s var(--ts-ease) 0.15s;
 }
 
 /* ---------- Tile grid ---------- */
-
 .ts-grid {
   list-style: none;
-  margin: 0;
+  margin: auto 0;
   padding: 0;
   flex: 1;
   min-height: 0;
+  max-height: 600px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  grid-template-rows: repeat(3, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: clamp(10px, 1.4vw, 22px);
-  align-content: center;
-  align-items: stretch;
 }
 
 /* ---------- Tile ---------- */
-
 .ts-tile {
+  --mx: 50%;
+  --my: 50%;
+
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(8px, 1.2vh, 14px);
-  aspect-ratio: 4 / 3;
+  gap: clamp(6px, 1vh, 12px);
+  min-width: 0;
   min-height: 0;
-  border-radius: clamp(14px, 1.6vw, 26px);
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.32);
+  padding: 10px 6px;
+  border-radius: clamp(12px, 1.4vw, 20px);
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  border: 1px solid var(--ts-line);
   box-sizing: border-box;
   color: #ffffff;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 
-  /* Pop-in: hidden until `is-in`, then scale/translate overshoot to rest. */
   opacity: 0;
-  transform: scale(0.55) translateY(14px);
-  transition:
-    transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) var(--ts-tile-delay, 0ms),
-    opacity 0.52s ease-out var(--ts-tile-delay, 0ms),
-    background-color 0.22s ease-out 0ms,
-    color 0.22s ease-out 0ms;
+  transform: translateY(14px) scale(0.94);
+  pointer-events: none;
   will-change: transform, opacity;
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s ease-out;
 }
 
+/* Entrance: staggered by --ts-tile-delay */
 .ts-tile.is-in {
   opacity: 1;
-  transform: scale(1) translateY(0);
+  transform: translateY(0) scale(1);
+  transition:
+    opacity var(--ts-pop-ms) ease-out var(--ts-tile-delay, 0ms),
+    transform var(--ts-pop-ms) var(--ts-ease) var(--ts-tile-delay, 0ms);
+  animation: tsArrive 0.7s ease-out var(--ts-tile-delay, 0ms) backwards;
 }
 
-/* Hover is only armed after the tile's own pop has completed. */
-.ts-tile.ts-tile-idle {
+/* Brief green edge flash as each tile lands */
+@keyframes tsArrive {
+  0% {
+    border-color: rgba(19, 255, 0, 0.65);
+    box-shadow: 0 0 22px rgba(19, 255, 0, 0.22), 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+  100% {
+    border-color: var(--ts-line);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* After the entrance: interactive, no leftover compositor hints */
+.ts-tile.is-ready {
+  pointer-events: auto;
+  will-change: auto;
+  animation: none;
+  transition:
+    transform 0.3s var(--ts-ease),
+    opacity 0.28s ease-out,
+    background 0.26s ease-out,
+    border-color 0.26s ease-out,
+    box-shadow 0.26s ease-out;
+}
+
+/* Index badge */
+.ts-index {
+  position: absolute;
+  top: clamp(7px, 0.9vw, 12px);
+  left: clamp(9px, 1.1vw, 14px);
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.5);
+  transition: color 0.25s ease-out;
+  z-index: 1;
+}
+
+/* Cursor-tracking green glow */
+.ts-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    170px circle at var(--mx) var(--my),
+    rgba(19, 255, 0, 0.18),
+    transparent 75%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease-out;
   pointer-events: none;
+  z-index: 0;
+}
+
+/* Diagonal glass sheen */
+.ts-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.09) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Green top edge that draws in on hover */
+.ts-tile::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--ts-green), transparent);
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0;
+  transition:
+    transform 0.35s var(--ts-ease),
+    opacity 0.25s ease-out;
+  pointer-events: none;
+  z-index: 2;
 }
 
 /* ---------- Tile contents ---------- */
-
 .ts-logo {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 40%;
-  color: currentColor;
-  transition: transform 0.22s ease-out;
+  width: min(clamp(30px, 3vw, 56px), 7vh);
+  aspect-ratio: 1;
+  color: #ffffff;
+  transition:
+    transform 0.32s var(--ts-ease),
+    color 0.25s ease-out,
+    filter 0.25s ease-out;
 }
 
 .ts-logo svg {
   width: 100%;
   height: 100%;
-  max-width: clamp(34px, 4vw, 64px);
-  max-height: 100%;
   display: block;
 }
 
 .ts-monogram {
   font-family: 'Bebas Neue', 'Anton', system-ui, sans-serif;
-  font-size: clamp(1.2rem, 2vw, 2.2rem);
+  font-size: clamp(1.4rem, 2.3vw, 2.5rem);
   line-height: 1;
   letter-spacing: 0.05em;
 }
 
-.ts-name {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(0.6rem, 0.86vw, 0.7rem);
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+/* Name always visible; "what it's for" opens beneath it on hover */
+.ts-meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 0 6px;
+  box-sizing: border-box;
+}
+
+.ts-name,
+.ts-domain {
+  max-width: 100%;
   text-align: center;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-transform: uppercase;
+}
+
+.ts-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: clamp(0.7rem, 0.98vw, 0.84rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+  transition: letter-spacing 0.25s ease-out;
+}
+
+.ts-domain {
+  overflow: hidden;
+  max-height: 0;
+  padding-top: 0;
+  opacity: 0;
+  transform: translateY(6px);
+  font-size: clamp(0.56rem, 0.74vw, 0.66rem);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.1em;
+  color: var(--ts-green);
+  text-wrap: balance;
+  transition:
+    max-height 0.35s var(--ts-ease),
+    padding-top 0.35s var(--ts-ease),
+    opacity 0.28s ease-out,
+    transform 0.35s var(--ts-ease);
 }
 
 .ts-more {
   display: none;
 }
 
-/* ---------- Hover (desktop, pointer: fine only) ---------- */
-
-@media (hover: hover) {
-  .ts-tile:not(.ts-tile-idle) {
-    transition:
-      transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) var(--ts-tile-delay, 0ms),
-      opacity 0.52s ease-out var(--ts-tile-delay, 0ms),
-      background-color 0.22s ease-out 0ms,
-      color 0.22s ease-out 0ms;
+/* ---------- Hover (desktop, pointer: fine) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  /* Dim siblings slightly so the hovered tool stands out */
+  .ts-grid:hover .ts-tile.is-ready:not(:hover) {
+    opacity: 0.55;
   }
 
-  .ts-tile:not(.ts-tile-idle):hover {
-    background-color: rgba(255, 255, 255, 0.92);
-    color: #0f8f4b;
-    transform: scale(1.06) rotate(-1.5deg);
+  .ts-tile.is-ready:hover {
+    opacity: 1;
+    transform: translateY(-5px) scale(1.035);
+    background: linear-gradient(
+      160deg,
+      rgba(19, 255, 0, 0.13) 0%,
+      rgba(15, 143, 75, 0.04) 100%
+    );
+    border-color: rgba(19, 255, 0, 0.75);
+    box-shadow:
+      0 0 0 1px rgba(19, 255, 0, 0.25),
+      0 0 28px rgba(19, 255, 0, 0.18),
+      0 16px 36px rgba(0, 0, 0, 0.6);
   }
 
-  /* Tiles on the right half of the grid tilt the other way. */
-  .ts-tile:nth-child(5n + 4):not(.ts-tile-idle):hover,
-  .ts-tile:nth-child(5n + 5):not(.ts-tile-idle):hover {
-    transform: scale(1.06) rotate(1.5deg);
+  .ts-tile.is-ready:hover .ts-glow {
+    opacity: 1;
   }
 
-  .ts-tile:not(.ts-tile-idle):hover .ts-logo {
-    transform: scale(1.15);
+  .ts-tile.is-ready:hover .ts-sheen {
+    transform: translateX(120%);
+    transition: transform 0.65s var(--ts-ease);
+  }
+
+  .ts-tile.is-ready:hover::after {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+
+  .ts-tile.is-ready:hover .ts-index {
+    color: var(--ts-green);
+  }
+
+  .ts-tile.is-ready:hover .ts-logo {
+    transform: scale(1.1);
+    color: var(--ts-green);
+    filter: drop-shadow(0 0 10px rgba(19, 255, 0, 0.45));
+  }
+
+  .ts-tile.is-ready:hover .ts-name {
+    letter-spacing: 0.17em;
+  }
+
+  /* Reveal what the tool is used for */
+  .ts-tile.is-ready:hover .ts-domain {
+    max-height: 3em;
+    padding-top: 5px;
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* ---------- Responsive: normal-flow section under the stage ---------- */
+/* ---------- Touch devices: no hover, so always show what it's for ---------- */
+@media (hover: none), (pointer: coarse) {
+  .ts-domain {
+    max-height: none;
+    padding-top: 4px;
+    opacity: 1;
+    transform: none;
+    color: rgba(255, 255, 255, 0.72);
+  }
+}
 
+/* ---------- Tablet ---------- */
 @media (max-width: 900px) {
   .ts-root {
     height: auto;
     min-height: 0;
     border-left: none;
-    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
   }
 
   .ts-inner {
@@ -202,32 +493,66 @@
   }
 
   .ts-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: none;
     gap: clamp(10px, 2vw, 18px);
     flex: 0 0 auto;
+    max-height: none;
+    margin: 0;
   }
 
   .ts-tile {
     aspect-ratio: 1;
+    padding: 12px 8px;
+  }
+
+  .ts-logo {
+    width: clamp(34px, 8vw, 52px);
+  }
+
+  .ts-name {
+    font-size: clamp(0.68rem, 2.2vw, 0.82rem);
+  }
+
+  .ts-domain {
+    font-size: clamp(0.56rem, 1.7vw, 0.66rem);
   }
 }
 
+/* ---------- Mobile ---------- */
 @media (max-width: 480px) {
   .ts-root {
     overflow: visible;
   }
 
+  .ts-subtag,
+  .ts-rule {
+    display: none;
+  }
+
   .ts-grid {
-    grid-template-columns: repeat(2, 1fr);
-    align-items: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
   .ts-tile {
-    width: 100%;
-    justify-self: center;
-    aspect-ratio: 1.55;
+    aspect-ratio: 1.3;
+    gap: 6px;
+    padding: 10px 6px;
+  }
+
+  .ts-logo {
+    width: clamp(30px, 9vw, 40px);
+  }
+
+  .ts-name {
+    font-size: clamp(0.66rem, 3vw, 0.78rem);
+    letter-spacing: 0.1em;
+  }
+
+  .ts-domain {
+    font-size: clamp(0.54rem, 2.5vw, 0.62rem);
+    letter-spacing: 0.08em;
   }
 
   .ts-tile:nth-child(n + 5) {
@@ -236,6 +561,7 @@
 
   .ts-grid.is-expanded .ts-tile:nth-child(n + 5) {
     display: flex;
+    animation: tsReveal 0.4s var(--ts-ease) backwards;
   }
 
   .ts-more {
@@ -243,59 +569,97 @@
     place-items: center;
     align-self: center;
     width: 52px;
-    height: 32px;
-    margin-top: 6px;
+    height: 36px;
+    margin-top: 8px;
+    padding: 0;
     border: 0;
     background: transparent;
-    color: #ffffff;
-    font-size: 1.3rem;
-    letter-spacing: 0.16em;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ts-more-chevron {
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid var(--ts-green);
+    border-bottom: 2px solid var(--ts-green);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.3s var(--ts-ease);
+  }
+
+  .ts-more.is-open .ts-more-chevron {
+    transform: translateY(2px) rotate(-135deg);
   }
 
   .ts-more:focus-visible {
-    outline: 2px solid #ffffff;
+    outline: 2px solid var(--ts-green);
     outline-offset: 3px;
+    border-radius: 6px;
   }
 
   .ts-inner {
-    padding-right: var(--pad-x);
-    padding-left: var(--pad-x);
+    padding-right: var(--pad-x, 20px);
+    padding-left: var(--pad-x, 20px);
   }
 
-  .ts-label {
+  .ts-header-row {
     margin-bottom: 14px;
   }
 
   .ts-caption {
     margin-top: 8px;
   }
+}
 
-  .ts-name {
-    font-size: clamp(0.58rem, 2.8vw, 0.7rem);
-    letter-spacing: 0.12em;
+@keyframes tsReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
-/* ---------- Reduced motion: everything simply visible ---------- */
-
+/* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .ts-tile {
+  .ts-root::before,
+  .ts-label-dot::after,
+  .ts-tile,
+  .ts-grid.is-expanded .ts-tile {
+    animation: none !important;
+  }
+
+  .ts-tile,
+  .ts-rise,
+  .ts-rule {
     opacity: 1;
     transform: none;
     transition: none;
   }
 
-  .ts-fade {
-    opacity: 1;
-    transition: none;
-  }
-
-  .ts-logo {
-    transition: none;
-  }
-
-  .ts-tile.ts-tile-idle {
+  .ts-tile {
     pointer-events: auto;
+  }
+
+  .ts-tile.is-ready:hover,
+  .ts-tile.is-ready:hover .ts-logo {
+    transform: none;
+  }
+
+  .ts-tile.is-ready:hover .ts-domain {
+    transform: none;
+  }
+
+  .ts-sheen {
+    display: none;
+  }
+
+  .ts-name,
+  .ts-domain,
+  .ts-logo,
+  .ts-more-chevron {
+    transition: none;
   }
 }

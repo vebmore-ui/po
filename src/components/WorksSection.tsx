@@ -1,4 +1,12 @@
-import { useState, useRef, useEffect, useCallback, type KeyboardEvent, type TouchEvent } from 'react'
+import {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  type CSSProperties,
+  type KeyboardEvent,
+  type TouchEvent,
+} from 'react'
 import { featuredProjects, type Project } from './works/worksData'
 import { navigate, Link } from '../router'
 import './works.css'
@@ -9,8 +17,76 @@ const AXIS_TILT_DEG = -30
 const AXIS_TILT_RAD = (AXIS_TILT_DEG * Math.PI) / 180
 const COS_TILT = Math.cos(AXIS_TILT_RAD)
 const SIN_TILT = Math.sin(AXIS_TILT_RAD)
+/** How long each project is showcased on the right before auto-advancing. */
+const SHOWCASE_MS = 5200
 const DEG_PER_SLOT = 360 / 5 // 72 deg
 const BASE_VELOCITY = 360 / 28 // ~12.857 deg per second
+
+/** Per-project hover effect styles (see PER-PROJECT HOVER EFFECTS in works.css). */
+type FxKind =
+  | 'scan'
+  | 'radar'
+  | 'drift'
+  | 'shine'
+  | 'blueprint'
+  | 'route'
+  | 'weave'
+  | 'editorial'
+  | 'nodes'
+  | 'plan'
+
+const FX_BY_INDEX: FxKind[] = ['scan', 'radar', 'drift', 'shine', 'blueprint']
+
+/** Each project gets the animation that matches what it actually is. */
+const FX_BY_ID: Record<string, FxKind> = {
+  haulwise: 'route', // logistics / truck booking / live tracking
+  femiknit: 'weave', // ethnic wear / fabric / festive fashion
+  northline: 'editorial', // editorial typography / high-latitude apparel
+  halcyon: 'nodes', // interaction lab / spatial UI / pointer
+  'shree-architects': 'plan', // architecture / floor plans / light
+  // Non-featured projects (in case they are promoted later)
+  vantage: 'scan',
+  lattice: 'blueprint',
+  obsidian: 'editorial',
+}
+
+/**
+ * Picks the hover effect for a project.
+ * 1. Explicit per-project mapping (by id).
+ * 2. Keyword hints from name / role / tags (for newly added projects).
+ * 3. Fixed per-slot fallback so every project still gets an animation.
+ */
+function pickFx(project: Project, index: number): FxKind {
+  const byId = FX_BY_ID[project.id]
+  if (byId) return byId
+
+  const text = [project.name, project.role, ...(project.tags ?? [])]
+    .join(' ')
+    .toLowerCase()
+
+  if (/logistic|freight|truck|transport|shipping|delivery|tracking/.test(text)) return 'route'
+  if (/architect|interior|construction|residential|real estate|property/.test(text)) return 'plan'
+  if (/ethnic|saree|textile|boutique|apparel|fashion/.test(text)) return 'weave'
+  if (/editorial|typograph|magazine|publication/.test(text)) return 'editorial'
+  if (/interaction|spatial|canvas|generative|lab\b/.test(text)) return 'nodes'
+
+  if (/dashboard|saas|software|platform|app\b|admin|crm|erp|tool|ai\b/.test(text)) {
+    return 'scan'
+  }
+  if (/3d|game|motion|animat|interactive|immersive|webgl|three|creative|studio/.test(text)) {
+    return 'radar'
+  }
+  if (/travel|food|restaurant|cafe|hotel|photo|nature|event|wedding/.test(text)) {
+    return 'drift'
+  }
+  if (/shop|store|commerce|brand|luxury|jewel|product|retail|beauty/.test(text)) {
+    return 'shine'
+  }
+  if (/design|ui|ux|figma|portfolio|landing|agency|identity|logo/.test(text)) {
+    return 'blueprint'
+  }
+  return FX_BY_INDEX[index % FX_BY_INDEX.length]
+}
 
 interface Props {
   triggerEntry?: boolean
@@ -28,6 +104,14 @@ export default function WorksSection({ triggerEntry, slideProgressRef }: Props) 
 
   // Hovered / active project for detail panel
   const [activeProject, setActiveProject] = useState<Project | null>(null)
+
+  // Default showcase: when nothing is hovered, the right side auto-cycles through
+  // the featured projects (each with its own animation) instead of sitting empty.
+  const [autoIndex, setAutoIndex] = useState(0)
+  const [detailHover, setDetailHover] = useState(false)
+  const [reducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
 
   const hoverLeaveTimer = useRef<number | null>(null)
   const touchDeselectTimer = useRef<number | null>(null)
@@ -65,9 +149,9 @@ export default function WorksSection({ triggerEntry, slideProgressRef }: Props) 
 
     const schedule: Array<[number, number]> = [
       [100, 1], // label rises
-      [280, 2], // heading words mask-slide up
-      [560, 3], // VEBMORE mark
-      [700, 4], // content fade in
+      [250, 2], // line 1 "GROW MORE WITH": words rise out of a mask with a soft blur-in
+      [850, 3], // line 2 "VEBMORE": letters flip in, green glow pulse, underline draws
+      [1500, 4], // carousel + showcase fade in
     ]
 
     schedule.forEach(([ms, n]) => {
@@ -265,6 +349,24 @@ export default function WorksSection({ triggerEntry, slideProgressRef }: Props) 
     [applyCardTransforms],
   )
 
+  // ── Default showcase auto-advance ──
+  const autoPlaying = shown(4) && !activeProject && !detailHover && !reducedMotion
+  useEffect(() => {
+    if (!autoPlaying) return
+    const id = window.setInterval(() => {
+      if (document.hidden || !isVisibleRef.current) return
+      if ((slideProgressRef?.current ?? 0) > 0.5) return
+      setAutoIndex((i) => (i + 1) % featuredProjects.length)
+    }, SHOWCASE_MS)
+    // Depends on autoIndex so a manual jump restarts the countdown.
+    return () => window.clearInterval(id)
+  }, [autoPlaying, autoIndex, slideProgressRef])
+
+  const jumpTo = (i: number) => {
+    setAutoIndex(i)
+    if (activeProject) setActiveProject(featuredProjects[i])
+  }
+
   // ── Hover Intent Handlers ──
   const handleCardMouseEnter = (project: Project) => {
     if (hoverLeaveTimer.current) {
@@ -273,6 +375,9 @@ export default function WorksSection({ triggerEntry, slideProgressRef }: Props) 
     }
     isHoveredRef.current = true
     setActiveProject(project)
+    // Resume the showcase from this project when the pointer leaves.
+    const idx = featuredProjects.indexOf(project)
+    if (idx >= 0) setAutoIndex(idx)
   }
 
   const handleCardMouseLeave = () => {
@@ -290,10 +395,12 @@ export default function WorksSection({ triggerEntry, slideProgressRef }: Props) 
       hoverLeaveTimer.current = null
     }
     isDetailHoveredRef.current = true
+    setDetailHover(true)
   }
 
   const handleDetailMouseLeave = () => {
     isDetailHoveredRef.current = false
+    setDetailHover(false)
     hoverLeaveTimer.current = window.setTimeout(() => {
       if (!isHoveredRef.current) {
         setActiveProject(null)
@@ -304,6 +411,8 @@ export default function WorksSection({ triggerEntry, slideProgressRef }: Props) 
   // ── Touch Tap Handler ──
   const handleCardTouch = (project: Project) => {
     setActiveProject(project)
+    const idx = featuredProjects.indexOf(project)
+    if (idx >= 0) setAutoIndex(idx)
     isHoveredRef.current = true
     if (touchDeselectTimer.current) window.clearTimeout(touchDeselectTimer.current)
     touchDeselectTimer.current = window.setTimeout(() => {
@@ -337,6 +446,11 @@ export default function WorksSection({ triggerEntry, slideProgressRef }: Props) 
     }
   }
 
+  const displayProject: Project = activeProject ?? featuredProjects[autoIndex]
+  const displayIndex = activeProject ? featuredProjects.indexOf(activeProject) : autoIndex
+  const displayFx: FxKind = pickFx(displayProject, displayIndex)
+  const isShowcase = !activeProject
+
   return (
     <section ref={rootRef} className="wk-root" aria-labelledby="wk-heading">
       <div className="wk-grid-bg" aria-hidden="true" />
@@ -352,27 +466,39 @@ export default function WorksSection({ triggerEntry, slideProgressRef }: Props) 
               </span>
             </p>
 
-            <h2 id="wk-heading" className="wk-title">
-              <span className="wk-title-line">
+            <h2
+              id="wk-heading"
+              className="wk-title"
+              aria-label={`${TITLE_WORDS.join(' ')} ${MARK}`}
+            >
+              {/* Line 1: words rise out of a mask with a soft blur-in */}
+              <span className="wk-title-line" aria-hidden="true">
                 {TITLE_WORDS.map((w, i) => (
                   <span className="wk-word-mask" key={w}>
                     <span
                       className={`wk-word${shown(2) ? ' is-in' : ''}`}
-                      style={{ transitionDelay: `${i * 90}ms` }}
+                      style={{ transitionDelay: `${i * 110}ms` }}
                     >
                       {w}
                     </span>
                   </span>
                 ))}
               </span>
-              <span className="wk-title-line">
-                <span className="wk-word-mask">
-                  <span
-                    className={`wk-word wk-word-mark${shown(3) ? ' is-in' : ''}`}
-                    style={{ transitionDelay: '120ms' }}
-                  >
-                    {MARK}
-                  </span>
+
+              {/* Line 2: letters flip in one by one, pulse green, underline draws */}
+              <span className="wk-title-line" aria-hidden="true">
+                <span className="wk-mark">
+                  {MARK.split('').map((ch, i) => (
+                    <span className="wk-char-mask" key={`${ch}-${i}`}>
+                      <span
+                        className={`wk-char${shown(3) ? ' is-in' : ''}`}
+                        style={{ ['--i' as string]: i } as CSSProperties}
+                      >
+                        {ch}
+                      </span>
+                    </span>
+                  ))}
+                  <span className={`wk-title-rule${shown(3) ? ' is-in' : ''}`} />
                 </span>
               </span>
             </h2>
@@ -403,7 +529,7 @@ export default function WorksSection({ triggerEntry, slideProgressRef }: Props) 
                   href={p.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`wk-card${activeProject?.id === p.id ? ' is-active' : ''}`}
+                  className={`wk-card${activeProject?.id === p.id ? ' is-active' : ''}${isShowcase && displayProject.id === p.id ? ' is-spotlight' : ''}`}
                   data-cursor="view"
                   style={{ background: p.gradient }}
                   onMouseEnter={() => handleCardMouseEnter(p)}
@@ -455,93 +581,108 @@ export default function WorksSection({ triggerEntry, slideProgressRef }: Props) 
           onMouseLeave={handleDetailMouseLeave}
         >
           <div className="wk-detail-container">
-            {activeProject ? (
-              /* Active State: Large View Reveal */
-              <div className="wk-detail-active" key={activeProject.id}>
-                <div
-                  className="wk-plate"
-                  style={{ background: activeProject.gradient }}
-                >
-                  {activeProject.image && (
-                    <img
-                      className="wk-plate-image"
-                      src={activeProject.image}
-                      alt={`${activeProject.name} — ${activeProject.role} interactive project preview`}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  )}
-                  <span className="wk-plate-index">
-                    0{featuredProjects.indexOf(activeProject) + 1} / 05
+            {/* Showcase selector: segments fill while auto-playing */}
+            <div className="wk-showcase-nav" role="group" aria-label="Featured project selector">
+              <span className="wk-showcase-status">
+                <span className="wk-prompt-pulse" aria-hidden="true" />
+                {isShowcase ? 'NOW SHOWING' : 'SELECTED'}
+              </span>
+              <div className="wk-showcase-segs">
+                {featuredProjects.map((p, i) => {
+                  const current = i === displayIndex
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`wk-seg${i < displayIndex ? ' is-done' : ''}${current ? ' is-current' : ''}${current && autoPlaying ? ' is-playing' : ''}`}
+                      style={{ ['--wk-cycle' as string]: `${SHOWCASE_MS}ms` } as CSSProperties}
+                      onClick={() => jumpTo(i)}
+                      aria-label={`Show ${p.name}`}
+                      aria-current={current ? 'true' : undefined}
+                    >
+                      <span className="wk-seg-fill" key={current ? `${p.id}-${autoPlaying}` : p.id} />
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="wk-detail-active" key={displayProject.id}>
+              <div
+                className={`wk-plate wk-fx-${displayFx}`}
+                style={{ background: displayProject.gradient }}
+              >
+                {displayProject.image && (
+                  <img
+                    className="wk-plate-image"
+                    src={displayProject.image}
+                    alt={`${displayProject.name} — ${displayProject.role} interactive project preview`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+                {/* Project-specific animation overlay */}
+                <div className="wk-fx" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <span className="wk-plate-index">
+                  0{displayIndex + 1} / 0{featuredProjects.length}
+                </span>
+              </div>
+
+              <div className="wk-detail-meta-block">
+                <div className="wk-detail-head">
+                  <span className="wk-detail-index">
+                    0{displayIndex + 1} / 0{featuredProjects.length}
                   </span>
+                  <h3 className="wk-detail-name">{displayProject.name}</h3>
+                  <p className="wk-detail-meta">
+                    YEAR: {displayProject.year} · ROLE: {displayProject.role}
+                  </p>
                 </div>
 
-                <div className="wk-detail-meta-block">
-                  <div className="wk-detail-head">
-                    <span className="wk-detail-index">
-                      0{featuredProjects.indexOf(activeProject) + 1} / 05
+                <p className="wk-detail-desc">{displayProject.description}</p>
+
+                <div className="wk-detail-tags">
+                  {displayProject.tags.map((t) => (
+                    <span key={t} className="wk-tag-chip">
+                      {t}
                     </span>
-                    <h3 className="wk-detail-name">{activeProject.name}</h3>
-                    <p className="wk-detail-meta">
-                      YEAR: {activeProject.year} · ROLE: {activeProject.role}
-                    </p>
-                  </div>
+                  ))}
+                </div>
 
-                  <p className="wk-detail-desc">{activeProject.description}</p>
-
-                  <div className="wk-detail-tags">
-                    {activeProject.tags.map((t) => (
-                      <span key={t} className="wk-tag-chip">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="wk-detail-actions">
-                    <p className="wk-detail-hint">
-                      CLICK THE ROTATING PROJECT TO VISIT IT ↗
-                    </p>
-                    <div className="wk-project-actions">
+                <div className="wk-detail-actions">
+                  <p className="wk-detail-hint">
+                    {isShowcase
+                      ? 'HOVER A PROJECT TO TAKE CONTROL · CLICK TO VISIT ↗'
+                      : 'CLICK THE ROTATING PROJECT TO VISIT IT ↗'}
+                  </p>
+                  <div className="wk-project-actions">
+                    <a
+                      href={displayProject.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="wk-visit-btn"
+                    >
+                      LIVE ↗
+                    </a>
+                    {displayProject.secondaryUrl && (
                       <a
-                        href={activeProject.url}
+                        href={displayProject.secondaryUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="wk-visit-btn"
                       >
-                        LIVE ↗
+                        DESIGN ↗
                       </a>
-                      {activeProject.secondaryUrl && (
-                        <a
-                          href={activeProject.secondaryUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="wk-visit-btn"
-                        >
-                          DESIGN ↗
-                        </a>
-                      )}
-                    </div>
+                    )}
                   </div>
                 </div>
               </div>
-            ) : (
-              /* Idle State */
-              <div className="wk-detail-idle">
-                <div className="wk-idle-plate-placeholder" aria-hidden="true" />
-                <div className="wk-idle-content">
-                  <span className="wk-idle-count">[05]</span>
-                  <p className="wk-idle-lede">
-                    SELECTED WORKS FROM OUR INTERACTION AND WEB ARCHIVE.
-                  </p>
-                  <div className="wk-idle-prompt">
-                    <span className="wk-prompt-pulse" aria-hidden="true" />
-                    <span className="wk-prompt-text">
-                      HOVER OVER OR CLICK A PROJECT TO SEE ITS DETAILS
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
+            </div>
           </div>
 
           {/* MORE DESIGNS & WORK ↗ Pill Link */}

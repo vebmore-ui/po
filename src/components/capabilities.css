@@ -1,16 +1,31 @@
 /* ------------------------------------------------------------------
    VEBMORE — 02 Capabilities section
-   Continuation of the white paper canvas. Editorial bearing list.
+   Palette is strictly black, white and green.
+     closed row  white page, black type, green bearing
+     hover       green edge bar, name nudges right, toggle fills black
+     open        black block, white type, bright-green chips + accents
    All classes prefixed `cap-`.
    ------------------------------------------------------------------ */
+
+.cap-root {
+  --cap-black: #000000;
+  --cap-white: #ffffff;
+  --cap-green: #0f8f4b;
+  --cap-neon: #13ff00;
+  --cap-pad: clamp(12px, 1.8vw, 28px);
+  --cap-bearing-w: clamp(88px, 9vw, 140px);
+  --cap-gap: clamp(16px, 3vw, 40px);
+  --cap-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cap-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 
 /* ---------- Section root ---------- */
 
 .cap-root {
   position: relative;
   width: 100%;
-  background: #ffffff;
-  color: #000;
+  background: var(--cap-white);
+  color: var(--cap-black);
   padding: clamp(40px, 8vh, 120px) clamp(20px, 6vw, 104px);
   z-index: 960;
   box-sizing: border-box;
@@ -34,6 +49,10 @@
   margin-bottom: clamp(40px, 6vh, 80px);
 }
 
+.stg-panel .cap-header {
+  margin-bottom: clamp(20px, 3vh, 40px);
+}
+
 /* ---------- Label ---------- */
 
 .cap-label {
@@ -41,20 +60,20 @@
   align-items: baseline;
   gap: 0.6em;
   margin: 0 0 clamp(20px, 3.4vh, 34px);
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--cap-mono);
   font-size: clamp(0.68rem, 1.1vw, 0.82rem);
   font-weight: 500;
   letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: #000;
+  color: var(--cap-black);
 }
 
 .cap-quotes {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--cap-mono);
   font-size: 1.05em;
   font-weight: 700;
   letter-spacing: 0;
-  color: #0f8f4b;
+  color: var(--cap-green);
   margin-left: -0.24em;
 }
 
@@ -68,73 +87,17 @@
   line-height: 0.86;
   letter-spacing: 0.005em;
   text-transform: uppercase;
-  color: #000;
+  color: var(--cap-black);
 }
 
-/* Panel-mode compaction */
 .stg-panel .cap-title {
   font-size: clamp(2.6rem, 6vw, 6rem);
-}
-
-.stg-panel .cap-header {
-  margin-bottom: clamp(20px, 3vh, 40px);
-}
-
-.stg-panel .cap-list {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.stg-panel .cap-row {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 0;
-  overflow: hidden;
-  transition: flex-grow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* An open row takes a larger share of the list so its description has room to
-   sit inside the tile rather than spilling past the row's own bounds. */
-.stg-panel .cap-row.is-open {
-  flex-grow: 2.4;
-}
-
-/* Inside the pinned stage the four tiles share one viewport, so the row titles
-   have to fit their tile: a long name wrapping to two lines at the base size
-   would overflow the row and bleed over its neighbours. */
-.stg-panel .cap-name {
-  font-size: clamp(1.4rem, 3.1vw, 2.9rem);
-  line-height: 0.98;
-}
-
-.stg-panel .cap-name-wrap {
-  max-height: clamp(1.5rem, 3.2vw, 3rem);
-}
-
-.stg-panel .cap-btn {
-  padding: clamp(8px, 1.4vh, 18px) 0;
-}
-
-/* In the pinned stage the description must sit INSIDE the tile: it is a normal
-   flow child of the row, so opening it grows the row's own content rather than
-   floating over the row below. */
-.stg-panel .cap-desc-wrap {
-  position: relative;
-  left: auto;
-  right: auto;
-  bottom: auto;
-  z-index: 3;
 }
 
 .cap-title-line {
   display: block;
   white-space: nowrap;
 }
-
-/* Word mask-slide (same system as About) */
 
 .cap-word-mask {
   display: inline-block;
@@ -154,7 +117,7 @@
   transform: translateY(105%);
   opacity: 0;
   transition:
-    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.72s var(--cap-ease),
     opacity 0.5s ease-out;
   will-change: transform, opacity;
 }
@@ -164,11 +127,11 @@
   opacity: 1;
 }
 
-/* ---------- Lede (right column) ---------- */
+/* ---------- Lede ---------- */
 
 .cap-lede {
   max-width: 42ch;
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--cap-mono);
   font-size: clamp(0.68rem, 1vw, 0.8rem);
   font-weight: 400;
   line-height: 1.85;
@@ -185,7 +148,7 @@
   transform: translateY(14px);
   transition:
     opacity 0.7s ease-out,
-    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 0.7s var(--cap-ease);
 }
 
 .cap-rise.is-in {
@@ -193,7 +156,7 @@
   transform: translateY(0);
 }
 
-/* ---------- Capabilities list ---------- */
+/* ---------- List ---------- */
 
 .cap-list {
   list-style: none;
@@ -202,28 +165,54 @@
   width: 100%;
 }
 
+.stg-panel .cap-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 /* ---------- Row ---------- */
 
 .cap-row {
   position: relative;
+  overflow: hidden;
 }
 
-/* Hairline above each row */
+.stg-panel .cap-row {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  transition: flex-grow 0.5s var(--cap-ease);
+}
+
+/* The open row takes a bigger share so the whole panel sits inside the block. */
+.stg-panel .cap-row.is-open {
+  flex-grow: 2.6;
+}
+
+/* Hairline above each row (pinned to the top edge so centring never moves it) */
 .cap-row::before {
   content: '';
-  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 1px;
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.16);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.6s var(--cap-ease);
+  z-index: 3;
+  pointer-events: none;
 }
 
 .cap-row.is-in::before {
   transform: scaleX(1);
 }
 
-/* Bottom hairline on the last row */
 .cap-row:last-child::after {
   content: '';
   position: absolute;
@@ -231,25 +220,34 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.16);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+  transition: transform 0.6s var(--cap-ease) 0.08s;
+  z-index: 3;
+  pointer-events: none;
 }
 
 .cap-row:last-child.is-in::after {
   transform: scaleX(1);
 }
 
+/* On the open (black) row the hairlines turn into faint white rules. */
+.cap-row.is-open::before,
+.cap-row.is-open:last-child::after {
+  background: rgba(255, 255, 255, 0.14);
+}
+
 /* ---------- Row button ---------- */
 
 .cap-btn {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: var(--cap-bearing-w) 1fr auto auto;
   align-items: center;
-  gap: clamp(16px, 3vw, 40px);
+  gap: var(--cap-gap);
   width: 100%;
-  padding: clamp(18px, 2.8vh, 32px) 0;
+  padding: clamp(14px, 2.4vh, 28px) var(--cap-pad);
+  box-sizing: border-box;
   background: none;
   border: none;
   cursor: pointer;
@@ -261,118 +259,215 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.cap-btn:focus-visible {
-  outline: 2px solid #0f8f4b;
-  outline-offset: 4px;
+.stg-panel .cap-btn {
+  padding-block: clamp(8px, 1.4vh, 18px);
 }
 
-/* Row content starts hidden for reveal */
+/* Green edge bar: appears on hover (closed rows) and keyboard focus */
+.cap-btn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 16%;
+  bottom: 16%;
+  width: 3px;
+  background: var(--cap-green);
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform 0.35s var(--cap-ease);
+  pointer-events: none;
+}
+
+.cap-btn:focus-visible {
+  outline: 2px solid var(--cap-green);
+  outline-offset: -4px;
+}
+
+.cap-btn:focus-visible::before {
+  transform: scaleY(1);
+}
+
+.cap-row.is-open .cap-btn:focus-visible {
+  outline-color: var(--cap-neon);
+}
+
+/* The open row already has its own neon bar on the black block. */
+.cap-row.is-open .cap-btn::before {
+  display: none;
+}
+
+/* Cells fade up one after another when the row enters.
+   (display: contents has no box of its own, so the fade is on its children.) */
 .cap-btn-inner {
   display: contents;
-  opacity: 0;
-  transition: opacity 0.5s ease-out 0.15s;
 }
 
-.cap-row.is-in .cap-btn-inner {
-  opacity: 1;
+.cap-btn-inner > * {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.5s ease-out,
+    transform 0.6s var(--cap-ease),
+    color 0.3s ease;
 }
+
+.cap-row.is-in .cap-btn-inner > * {
+  opacity: 1;
+  transform: none;
+}
+
+.cap-row.is-in .cap-btn-inner > :nth-child(1) { transition-delay: 0.15s, 0.15s, 0s; }
+.cap-row.is-in .cap-btn-inner > :nth-child(2) { transition-delay: 0.22s, 0.22s, 0s; }
+.cap-row.is-in .cap-btn-inner > :nth-child(3) { transition-delay: 0.3s, 0.3s, 0s; }
+.cap-row.is-in .cap-btn-inner > :nth-child(4) { transition-delay: 0.36s, 0.36s, 0s; }
 
 /* ---------- Row cells ---------- */
 
 .cap-bearing {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--cap-mono);
   font-size: clamp(0.68rem, 1.1vw, 0.82rem);
   font-weight: 500;
   letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: #0f8f4b;
+  color: var(--cap-green);
   white-space: nowrap;
-  transition: color 0.3s ease;
+}
+
+.cap-name-wrap {
+  display: block;
+  min-width: 0;
 }
 
 .cap-name {
+  display: block;
   font-family: 'Bebas Neue', 'Anton', system-ui, sans-serif;
   font-weight: 400;
   font-size: clamp(2.4rem, 6vw, 6rem);
   line-height: 0.92;
   letter-spacing: 0.005em;
   text-transform: uppercase;
-  transition: color 0.3s ease;
+  color: var(--cap-black);
+  transition:
+    transform 0.45s var(--cap-ease),
+    color 0.3s ease;
 }
 
+.stg-panel .cap-name {
+  font-size: clamp(1.4rem, 3.1vw, 2.9rem);
+  line-height: 0.98;
+}
+
+/* Closed rows show the disciplines as quiet text; it fades out when the
+   row opens because the chips take over inside the panel. */
 .cap-tags {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  max-width: 30ch;
+  justify-self: end;
+  text-align: right;
+  font-family: var(--cap-mono);
   font-size: clamp(0.6rem, 0.86vw, 0.7rem);
   font-weight: 400;
+  line-height: 1.6;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: rgba(0, 0, 0, 0.5);
-  white-space: nowrap;
-  transition: color 0.3s ease;
 }
 
-/* ---------- Hover / open wipe panel ---------- */
+.cap-row.is-open .cap-btn-inner > .cap-tags {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+/* ---------- Black block (the open state) ----------
+   .cap-wipe            black block, sweeps in from the left
+   .cap-wipe::before    bright-green bar on the left edge
+   .cap-wipe::after     faint green rule along the bottom                    */
 
 .cap-wipe {
   position: absolute;
   inset: 0;
-  background: #0f8f4b;
-  clip-path: inset(100% 0 0 0);
-  transition: clip-path 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--cap-black);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.55s var(--cap-ease);
   z-index: 1;
   pointer-events: none;
 }
 
-/* Desktop hover or open state */
+.cap-wipe::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--cap-neon);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.45s var(--cap-ease);
+}
+
+.cap-wipe::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: rgba(19, 255, 0, 0.35);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
 .cap-row.is-open .cap-wipe {
   clip-path: inset(0 0 0 0);
 }
 
+.cap-row.is-open .cap-wipe::before {
+  transform: scaleY(1);
+  transition-delay: 0.2s;
+}
+
+.cap-row.is-open .cap-wipe::after {
+  opacity: 1;
+  transition-delay: 0.3s;
+}
+
+/* ---------- Hover (pointer devices only, closed rows) ---------- */
+
 @media (hover: hover) {
-  .cap-row:hover .cap-wipe {
-    clip-path: inset(0 0 0 0);
+  .cap-row:not(.is-open):hover .cap-btn::before {
+    transform: scaleY(1);
   }
 
-  .cap-row:hover .cap-bearing {
-    color: #13ff00;
+  .cap-row:not(.is-open):hover .cap-name {
+    transform: translateX(clamp(6px, 0.8vw, 12px));
   }
 
-  .cap-row:hover .cap-name,
-  .cap-row:hover .cap-tags {
-    color: #ffffff;
+  .cap-row:not(.is-open):hover .cap-tags {
+    color: rgba(0, 0, 0, 0.8);
   }
 
-  /* The toggle must stay legible once the row wipes to green. */
-  .cap-row:hover .cap-toggle {
-    border-color: rgba(255, 255, 255, 0.6);
-    background: rgba(255, 255, 255, 0.12);
+  .cap-row:not(.is-open):hover .cap-toggle {
+    background: var(--cap-black);
+    border-color: var(--cap-black);
   }
 
-  .cap-row:hover .cap-toggle:not(.is-on) .cap-toggle-knob {
-    background: #ffffff;
+  .cap-row:not(.is-open):hover .cap-toggle::before,
+  .cap-row:not(.is-open):hover .cap-toggle::after {
+    background: var(--cap-white);
   }
 }
+
+/* ---------- Open: white type, neon accents ---------- */
 
 .cap-row.is-open .cap-bearing {
-  color: #13ff00;
+  color: var(--cap-neon);
 }
 
-.cap-row.is-open .cap-name,
-.cap-row.is-open .cap-tags {
-  color: #ffffff;
+.cap-row.is-open .cap-name {
+  color: var(--cap-white);
 }
 
-/* Open row: the wipe is black behind the toggle, so lighten its track. */
-.cap-row.is-open .cap-toggle {
-  border-color: rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.cap-row.is-open .cap-toggle:not(.is-on) .cap-toggle-knob {
-  background: #ffffff;
-}
-
-/* ---------- Toggle switch (right edge of each row) ---------- */
+/* ---------- Toggle: a plus that turns into a cross ---------- */
 
 .cap-toggle-cell {
   display: flex;
@@ -384,86 +479,56 @@
   position: relative;
   display: inline-block;
   flex-shrink: 0;
-  width: clamp(44px, 4.6vw, 56px);
-  height: clamp(24px, 2.5vw, 30px);
-  border-radius: 999px;
-  border: 1px solid rgba(0, 0, 0, 0.35);
-  background: rgba(0, 0, 0, 0.06);
+  width: clamp(36px, 3.4vw, 46px);
+  height: clamp(36px, 3.4vw, 46px);
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  background: transparent;
   transition:
+    transform 0.45s var(--cap-ease),
     background 0.3s ease,
     border-color 0.3s ease;
 }
 
-.cap-toggle-knob {
+.cap-toggle::before,
+.cap-toggle::after {
+  content: '';
   position: absolute;
   top: 50%;
-  left: 3px;
-  width: calc(clamp(24px, 2.5vw, 30px) - 8px);
-  height: calc(clamp(24px, 2.5vw, 30px) - 8px);
-  border-radius: 50%;
-  background: #000;
-  transform: translateY(-50%);
-  transition:
-    left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.3s ease;
+  left: 50%;
+  width: 38%;
+  height: 1.5px;
+  background: var(--cap-black);
+  transition: background 0.3s ease;
+}
+
+.cap-toggle::before {
+  transform: translate(-50%, -50%);
+}
+
+.cap-toggle::after {
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 
 .cap-toggle.is-on {
-  background: #13ff00;
-  border-color: #13ff00;
+  transform: rotate(45deg);
+  background: var(--cap-neon);
+  border-color: var(--cap-neon);
 }
 
-.cap-toggle.is-on .cap-toggle-knob {
-  left: calc(100% - clamp(24px, 2.5vw, 30px) + 4px);
-  background: #000;
+.cap-toggle.is-on::before,
+.cap-toggle.is-on::after {
+  background: var(--cap-black);
 }
 
-/* ---------- Title roll-up on open ---------- */
-
-/* The title and the tags are masked so they can roll up and disappear while
-   the row is open; only the toggle stays in place as the row's control. */
-.cap-name-wrap {
-  display: block;
-  overflow: hidden;
-  transition:
-    max-height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.35s ease-out,
-    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  /* Room for the row title at its largest: the title is clamp(2.4rem, 6vw, 6rem)
-     at line-height 0.92, so the mask must clear the glyphs without clipping. */
-  max-height: clamp(2.4rem, 5.8vw, 5.8rem);
-}
-
-.cap-name {
-  display: block;
-}
-
-.cap-row.is-open .cap-name-wrap {
-  max-height: 0;
-  opacity: 0;
-  transform: translateY(-40%);
-}
-
-.cap-tags {
-  transition:
-    color 0.3s ease,
-    opacity 0.35s ease-out,
-    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.cap-row.is-open .cap-tags {
-  opacity: 0;
-  transform: translateY(-40%);
-}
-
-/* ---------- Description panel ---------- */
+/* ---------- Detail panel ---------- */
 
 .cap-desc-wrap {
   position: relative;
   z-index: 2;
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: grid-template-rows 0.5s var(--cap-ease);
 }
 
 .cap-row.is-open .cap-desc-wrap {
@@ -475,18 +540,129 @@
   min-height: 0;
 }
 
+/* Two columns, aligned to the row name: description left, scope chips right. */
+.cap-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 64px);
+  align-items: start;
+  padding: clamp(2px, 0.6vh, 8px) var(--cap-pad) clamp(16px, 2.6vh, 30px)
+    calc(var(--cap-pad) + var(--cap-bearing-w) + var(--cap-gap));
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
 .cap-desc {
-  padding: 0 0 clamp(14px, 2vh, 22px) 0;
-  padding-left: calc(clamp(0.68rem, 1.1vw, 0.82rem) * 6 + clamp(16px, 3vw, 40px));
-  max-width: 56ch;
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(0.62rem, 0.9vw, 0.74rem);
-  font-weight: 400;
-  line-height: 1.7;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.72);
   margin: 0;
+  max-width: 52ch;
+  font-family: var(--cap-mono);
+  font-size: clamp(0.76rem, 1vw, 0.92rem);
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.84);
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.3s ease-out;
+}
+
+.cap-row.is-open .cap-desc {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s ease-out 0.2s,
+    transform 0.6s var(--cap-ease) 0.2s;
+}
+
+/* Scope block */
+
+.cap-scope {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.6vh, 16px);
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.3s ease-out;
+}
+
+.cap-row.is-open .cap-scope {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s ease-out 0.28s,
+    transform 0.6s var(--cap-ease) 0.28s;
+}
+
+.cap-scope-title {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin: 0;
+  font-family: var(--cap-mono);
+  font-size: clamp(0.58rem, 0.76vw, 0.66rem);
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.cap-scope-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.cap-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cap-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.6em 1.1em;
+  border: 1px solid rgba(19, 255, 0, 0.6);
+  border-radius: 999px;
+  background: rgba(19, 255, 0, 0.07);
+  font-family: var(--cap-mono);
+  font-size: clamp(0.6rem, 0.8vw, 0.72rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--cap-neon);
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s ease-out;
+}
+
+.cap-chip::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cap-neon);
+}
+
+/* Chips arrive one by one after the description. */
+.cap-row.is-open .cap-chip {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.45s ease-out calc(0.4s + var(--k, 0) * 80ms),
+    transform 0.55s var(--cap-ease) calc(0.4s + var(--k, 0) * 80ms);
 }
 
 /* ---------- Responsive ---------- */
@@ -519,7 +695,6 @@
     display: block;
     flex: initial;
     min-height: 0;
-    overflow: visible;
     transition: none;
   }
 
@@ -536,29 +711,26 @@
     grid-column: 1 / -1;
   }
 
-  .cap-name {
+  .cap-name,
+  .stg-panel .cap-name {
     font-size: clamp(2rem, 10vw, 3.4rem);
-  }
-
-  .cap-name-wrap {
-    max-height: clamp(2.2rem, 10.5vw, 3.6rem);
-  }
-
-  .stg-panel .cap-desc-wrap {
-    position: relative;
-    left: auto;
-    right: auto;
-    bottom: auto;
   }
 
   .cap-tags {
     grid-column: 1 / -1;
-    white-space: normal;
-    line-height: 1.6;
+    justify-self: start;
+    text-align: left;
+    max-width: none;
   }
 
-  .cap-desc {
-    padding-left: 0;
+  .cap-row.is-open .cap-tags {
+    display: none;
+  }
+
+  .cap-panel {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding-left: var(--cap-pad);
   }
 
   .cap-lede {
@@ -566,18 +738,16 @@
   }
 }
 
-/* ---------- Touch devices: simple bg swap instead of clip-path ---------- */
+/* ---------- Touch devices: no hover effects, open state fades in ---------- */
 
 @media (hover: none) {
   .cap-wipe {
-    transition: none;
     clip-path: none;
     opacity: 0;
     transition: opacity 0.25s ease;
   }
 
   .cap-row.is-open .cap-wipe {
-    clip-path: none;
     opacity: 1;
   }
 }
@@ -598,21 +768,23 @@
     transform: scaleX(1);
   }
 
-  .cap-btn-inner {
+  .cap-btn-inner > * {
     transition: none;
     opacity: 1;
+    transform: none;
   }
 
-  .cap-wipe {
-    transition: none;
-  }
-
-  .cap-desc-wrap {
-    transition: none;
-  }
-
-  .cap-name-wrap,
-  .cap-tags {
+  .cap-wipe,
+  .cap-wipe::before,
+  .cap-wipe::after,
+  .cap-btn::before,
+  .cap-name,
+  .cap-toggle,
+  .cap-desc-wrap,
+  .cap-desc,
+  .cap-scope,
+  .cap-chip,
+  .stg-panel .cap-row {
     transition: none;
   }
 }

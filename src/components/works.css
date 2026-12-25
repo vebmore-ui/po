@@ -7,6 +7,10 @@
    ========================================================================== */
 
 .wk-root {
+  /* White cursors (dark outline keeps them readable on light images too) */
+  --wk-cursor-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'><path d='M4 3l16 8-7 2-3 7z' fill='white' stroke='black' stroke-width='1.3' stroke-linejoin='round'/></svg>") 4 3, auto;
+  --wk-cursor-ring: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><circle cx='20' cy='20' r='15' fill='white' fill-opacity='0.16' stroke='black' stroke-opacity='0.55' stroke-width='4'/><circle cx='20' cy='20' r='15' fill='none' stroke='white' stroke-width='2.2'/><circle cx='20' cy='20' r='2.6' fill='white'/></svg>") 20 20, pointer;
+
   position: relative;
   width: 100%;
   height: 100%;
@@ -19,6 +23,21 @@
   padding: var(--panel-pad-top) clamp(20px, 6vw, 104px) clamp(30px, 5vh, 60px);
   box-sizing: border-box;
   overflow: hidden;
+  cursor: var(--wk-cursor-arrow);
+}
+
+.wk-root *,
+.wk-root a,
+.wk-root button {
+  cursor: var(--wk-cursor-arrow);
+}
+
+.wk-card,
+.wk-card *,
+.wk-arrow-btn,
+.wk-more-btn,
+.wk-visit-btn {
+  cursor: var(--wk-cursor-ring);
 }
 
 /* Faint static dot-grid */
@@ -92,26 +111,99 @@
   white-space: nowrap;
 }
 
+.wk-title {
+  perspective: 900px;
+}
+
+/* ---------- Title opening animation (two separate sequences) ----------
+   Line 1 "GROW MORE WITH": each word rises out of a mask with a soft blur-in.
+   Line 2 "VEBMORE": each letter flips up in turn, pulses a green glow, then a
+   gradient underline draws across. */
 .wk-word-mask {
   display: inline-block;
   overflow: hidden;
   vertical-align: top;
+  padding: 0.06em 0 0.08em;
   margin-right: 0.28em;
 }
 
 .wk-word {
   display: inline-block;
-  transform: translateY(115%);
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
+  opacity: 0;
+  transform: translate3d(0, 112%, 0) rotate(3deg);
+  transform-origin: 0 100%;
+  filter: blur(6px);
+  transition:
+    transform 0.95s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.6s ease-out,
+    filter 0.8s ease-out;
+  will-change: transform, opacity, filter;
 }
 
 .wk-word.is-in {
-  transform: translateY(0);
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
 }
 
-.wk-word-mark {
+.wk-mark {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 0.14em;
+}
+
+.wk-char-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0.06em 0.01em 0.08em;
+}
+
+.wk-char {
+  display: inline-block;
   color: #13ff00;
+  opacity: 0;
+  transform: translate3d(0, 105%, 0) rotateX(-80deg) scale(0.92);
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 60ms),
+    opacity 0.5s ease-out calc(var(--i, 0) * 60ms);
+  will-change: transform, opacity;
+}
+
+.wk-char.is-in {
+  opacity: 1;
+  transform: none;
+  animation: wkGlow 1.8s ease-out calc(var(--i, 0) * 60ms + 280ms) both;
+}
+
+@keyframes wkGlow {
+  0% {
+    text-shadow: 0 0 0 rgba(19, 255, 0, 0);
+  }
+  35% {
+    text-shadow: 0 0 26px rgba(19, 255, 0, 0.75);
+  }
+  100% {
+    text-shadow: 0 0 0 rgba(19, 255, 0, 0);
+  }
+}
+
+.wk-title-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #13ff00, rgba(19, 255, 0, 0));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 1s cubic-bezier(0.65, 0, 0.35, 1) 0.7s;
+}
+
+.wk-title-rule.is-in {
+  transform: scaleX(1);
 }
 
 /* Rise animation for label */
@@ -153,13 +245,16 @@
   outline-offset: 4px;
 }
 
-/* Faint orbit track ellipse */
+/* Orbit track ellipse — whiter and clearly visible */
 .wk-orbit-track {
   position: absolute;
   width: 72%;
   height: 52%;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 0 22px rgba(255, 255, 255, 0.12),
+    inset 0 0 22px rgba(255, 255, 255, 0.07);
   transform: rotate(-30deg);
   pointer-events: none;
 }
@@ -190,7 +285,6 @@
   will-change: transform, opacity;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   user-select: none;
-  cursor: pointer;
   overflow: hidden;
   isolation: isolate;
 }
@@ -206,7 +300,8 @@
 }
 
 .wk-card:hover,
-.wk-card.is-active {
+.wk-card.is-active,
+.wk-card.is-spotlight {
   border-color: #13ff00;
   box-shadow: 0 0 20px rgba(19, 255, 0, 0.2);
 }
@@ -262,7 +357,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
   z-index: 50;
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
@@ -378,6 +472,111 @@
   color: rgba(255, 255, 255, 0.55);
 }
 
+.wk-detail-container {
+  gap: clamp(10px, 1.6vh, 18px);
+}
+
+/* ── Default showcase selector (replaces the empty idle state) ── */
+.wk-showcase-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.wk-showcase-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(0.62rem, 0.8vw, 0.72rem);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
+}
+
+.wk-showcase-segs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  max-width: 260px;
+}
+
+.wk-seg {
+  position: relative;
+  flex: 1;
+  height: 18px; /* generous hit area, thin visible bar */
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.wk-seg::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background-color 0.2s ease;
+}
+
+.wk-seg:hover::before {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.wk-seg-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: #13ff00;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.wk-seg.is-done .wk-seg-fill,
+.wk-seg.is-current .wk-seg-fill {
+  transform: scaleX(1);
+}
+
+.wk-seg.is-done .wk-seg-fill {
+  opacity: 0.55;
+}
+
+.wk-seg.is-playing .wk-seg-fill {
+  transform: scaleX(0);
+  animation: wkSegFill var(--wk-cycle, 5200ms) linear forwards;
+}
+
+@keyframes wkSegFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.wk-seg:focus-visible {
+  outline: 2px solid #13ff00;
+  outline-offset: 2px;
+}
+
+/* Orbit card matching the project being showcased */
+.wk-card.is-spotlight {
+  border-color: rgba(19, 255, 0, 0.7);
+}
+
 /* Active State */
 .wk-detail-active {
   display: flex;
@@ -392,6 +591,51 @@
   }
   to {
     opacity: 1;
+  }
+}
+
+/* Staggered entrance for the detail text */
+.wk-detail-index,
+.wk-detail-name,
+.wk-detail-meta,
+.wk-detail-desc,
+.wk-detail-tags,
+.wk-detail-actions {
+  animation: detailRise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.wk-detail-index {
+  animation-delay: 0.12s;
+}
+
+.wk-detail-name {
+  animation-delay: 0.18s;
+}
+
+.wk-detail-meta {
+  animation-delay: 0.24s;
+}
+
+.wk-detail-desc {
+  animation-delay: 0.3s;
+}
+
+.wk-detail-tags {
+  animation-delay: 0.36s;
+}
+
+.wk-detail-actions {
+  animation-delay: 0.42s;
+}
+
+@keyframes detailRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -432,7 +676,926 @@
   color: #13ff00;
   letter-spacing: 0.12em;
   position: relative;
-  z-index: 1;
+  z-index: 3;
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   PER-PROJECT HOVER EFFECTS (right-hand plate)
+   Each project gets its own motion personality via .wk-fx-<name>.
+   The overlay `.wk-fx` sits above the image/gradient, below the index.
+   ────────────────────────────────────────────────────────────────────── */
+
+.wk-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.wk-fx i {
+  position: absolute;
+  display: block;
+}
+
+/* Shared: slow living zoom on the image */
+.wk-plate-image {
+  animation: fxKenBurns 9s ease-in-out infinite alternate;
+  transform-origin: center top;
+}
+
+@keyframes fxKenBurns {
+  from {
+    transform: scale(1) translateY(0);
+  }
+  to {
+    transform: scale(1.09) translateY(-2%);
+  }
+}
+
+/* 1 · SCAN — interface / product build: laser line + grid + corner brackets */
+.wk-fx-scan .wk-fx i:nth-child(1) {
+  left: 0;
+  right: 0;
+  height: 2px;
+  top: 0;
+  background: linear-gradient(90deg, transparent, #13ff00, transparent);
+  box-shadow: 0 0 18px 4px rgba(19, 255, 0, 0.45);
+  animation: fxScanLine 2.6s ease-in-out infinite;
+}
+
+.wk-fx-scan .wk-fx i:nth-child(2) {
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(19, 255, 0, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(19, 255, 0, 0.12) 1px, transparent 1px);
+  background-size: 32px 32px;
+  animation: fxGridFade 2.6s ease-in-out infinite;
+}
+
+.wk-fx-scan .wk-fx i:nth-child(3) {
+  inset: 12px;
+  border: 1px solid rgba(19, 255, 0, 0.55);
+  border-radius: 10px;
+  clip-path: polygon(0 0, 22px 0, 22px 1px, 1px 1px, 1px 22px, 0 22px, 0 0,
+    100% 0, calc(100% - 22px) 0, calc(100% - 22px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 22px, 100% 22px, 100% 0,
+    0 100%, 22px 100%, 22px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 22px), 0 calc(100% - 22px), 0 100%,
+    100% 100%, calc(100% - 22px) 100%, calc(100% - 22px) calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) calc(100% - 22px), 100% calc(100% - 22px), 100% 100%);
+  animation: fxBracketPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes fxScanLine {
+  0% {
+    top: -4%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    top: 104%;
+    opacity: 0;
+  }
+}
+
+@keyframes fxGridFade {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes fxBracketPulse {
+  0%, 100% {
+    opacity: 0.55;
+    inset: 12px;
+  }
+  50% {
+    opacity: 1;
+    inset: 17px;
+  }
+}
+
+/* 2 · RADAR — rippling rings from the centre with a rotating sweep */
+.wk-fx-radar .wk-fx i:nth-child(-n + 3) {
+  left: 50%;
+  top: 50%;
+  width: 40%;
+  aspect-ratio: 1;
+  margin: -20% 0 0 -20%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  opacity: 0;
+  animation: fxRipple 3s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+.wk-fx-radar .wk-fx i:nth-child(2) {
+  animation-delay: 1s;
+}
+
+.wk-fx-radar .wk-fx i:nth-child(3) {
+  animation-delay: 2s;
+  border-color: rgba(19, 255, 0, 0.8);
+}
+
+.wk-fx-radar .wk-fx i:nth-child(4) {
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  aspect-ratio: 1;
+  margin: -75% 0 0 -75%;
+  background: conic-gradient(from 0deg, rgba(19, 255, 0, 0.28), transparent 18%);
+  animation: fxSpin 3.4s linear infinite;
+}
+
+@keyframes fxRipple {
+  0% {
+    transform: scale(0.2);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes fxSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 3 · DRIFT — floating light particles rising over a slow zoom */
+.wk-fx-drift .wk-fx i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 12px 2px rgba(255, 255, 255, 0.7);
+  bottom: -10px;
+  opacity: 0;
+  animation: fxRise 4.5s ease-in infinite;
+}
+
+.wk-fx-drift .wk-fx i:nth-child(1) {
+  left: 12%;
+  animation-delay: 0s;
+}
+
+.wk-fx-drift .wk-fx i:nth-child(2) {
+  left: 34%;
+  width: 4px;
+  height: 4px;
+  animation-delay: 1.2s;
+  background: #13ff00;
+  box-shadow: 0 0 12px 2px rgba(19, 255, 0, 0.7);
+}
+
+.wk-fx-drift .wk-fx i:nth-child(3) {
+  left: 58%;
+  animation-delay: 2.3s;
+}
+
+.wk-fx-drift .wk-fx i:nth-child(4) {
+  left: 80%;
+  width: 4px;
+  height: 4px;
+  animation-delay: 0.7s;
+  background: #13ff00;
+  box-shadow: 0 0 12px 2px rgba(19, 255, 0, 0.7);
+}
+
+@keyframes fxRise {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(18px, -340px) scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* 4 · SHINE — premium glass sweep + a breathing edge glow */
+.wk-fx-shine .wk-fx i:nth-child(1) {
+  top: 0;
+  bottom: 0;
+  left: -50%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-18deg);
+  animation: fxSweep 2.8s ease-in-out infinite;
+}
+
+.wk-fx-shine .wk-fx i:nth-child(2) {
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 40px rgba(19, 255, 0, 0.35);
+  animation: fxBreathe 2.4s ease-in-out infinite;
+}
+
+@keyframes fxSweep {
+  0% {
+    left: -50%;
+  }
+  60%, 100% {
+    left: 140%;
+  }
+}
+
+@keyframes fxBreathe {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 5 · BLUEPRINT — a design being drawn: progress bar, crosshair, ticking marks */
+.wk-fx-blueprint .wk-fx i:nth-child(1) {
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: #13ff00;
+  box-shadow: 0 0 12px rgba(19, 255, 0, 0.8);
+  transform-origin: left;
+  animation: fxDraw 2.8s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+}
+
+.wk-fx-blueprint .wk-fx i:nth-child(2) {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.8);
+  animation: fxCrossX 3.6s ease-in-out infinite alternate;
+}
+
+.wk-fx-blueprint .wk-fx i:nth-child(3) {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.8);
+  animation: fxCrossY 4.4s ease-in-out infinite alternate;
+}
+
+@keyframes fxDraw {
+  0% {
+    transform: scaleX(0);
+  }
+  70%, 100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fxCrossX {
+  from {
+    left: 4%;
+  }
+  to {
+    left: 96%;
+  }
+}
+
+@keyframes fxCrossY {
+  from {
+    top: 6%;
+  }
+  to {
+    top: 94%;
+  }
+}
+
+/* 6 · ROUTE — HAULWISE: road, moving truck, route arc, GPS pin */
+.wk-fx-route .wk-fx::before {
+  content: '';
+  position: absolute;
+  left: 10%;
+  top: 62%;
+  width: 9px;
+  height: 9px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25), 0 0 14px rgba(255, 255, 255, 0.7);
+}
+
+/* road dashes scrolling */
+.wk-fx-route .wk-fx i:nth-child(1) {
+  left: 0;
+  right: 0;
+  bottom: 20%;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.85) 0 16px, transparent 16px) 0 0 / 32px 100% repeat-x;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.25);
+  animation: fxRoad 0.9s linear infinite;
+}
+
+/* the truck */
+.wk-fx-route .wk-fx i:nth-child(2) {
+  left: -12%;
+  bottom: calc(20% + 5px);
+  width: 30px;
+  height: 15px;
+  border-radius: 3px 2px 2px 3px;
+  background: #f47a1f;
+  box-shadow: 0 0 18px rgba(244, 122, 31, 0.65);
+  animation: fxTruck 4.2s linear infinite;
+}
+
+.wk-fx-route .wk-fx i:nth-child(2)::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #111111;
+  box-shadow: 0 0 0 1px #ffffff, 17px 0 0 0 #111111, 17px 0 0 1px #ffffff;
+}
+
+.wk-fx-route .wk-fx i:nth-child(2)::after {
+  content: '';
+  position: absolute;
+  right: -11px;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px 5px 2px 2px;
+  background: #ffffff;
+}
+
+/* route arc drawing itself from origin to destination */
+.wk-fx-route .wk-fx i:nth-child(3) {
+  left: 10%;
+  top: 26%;
+  width: 62%;
+  height: 36%;
+  border-top: 2px dashed rgba(255, 255, 255, 0.8);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  animation: fxArc 4.2s ease-in-out infinite;
+}
+
+/* destination GPS pin */
+.wk-fx-route .wk-fx i:nth-child(4) {
+  left: 72%;
+  top: 62%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: #13ff00;
+  box-shadow: 0 0 14px 3px rgba(19, 255, 0, 0.6);
+  animation: fxPin 4.2s ease-out infinite;
+}
+
+.wk-fx-route .wk-fx i:nth-child(4)::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1.5px solid #13ff00;
+  animation: fxPing 1.4s ease-out infinite;
+}
+
+@keyframes fxRoad {
+  to {
+    background-position: -32px 0;
+  }
+}
+
+@keyframes fxTruck {
+  from {
+    left: -12%;
+  }
+  to {
+    left: 112%;
+  }
+}
+
+@keyframes fxArc {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 1;
+  }
+  55%,
+  90% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+}
+
+@keyframes fxPin {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fxPing {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+/* 7 · WEAVE — Femiknit: woven threads, silk sheen, running stitch, festive sparkles */
+.wk-fx-weave .wk-fx i:nth-child(1) {
+  inset: 0;
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.16) 2px, transparent 2px),
+    linear-gradient(0deg, rgba(255, 205, 110, 0.2) 2px, transparent 2px);
+  background-size: 14px 14px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 85%);
+  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 85%);
+  animation: fxWeaveShift 2.4s linear infinite;
+}
+
+.wk-fx-weave .wk-fx i:nth-child(2) {
+  top: -10%;
+  bottom: -10%;
+  left: -50%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 214, 120, 0.42) 50%, transparent);
+  transform: skewX(-16deg);
+  filter: blur(4px);
+  animation: fxSweep 3.6s ease-in-out infinite;
+}
+
+.wk-fx-weave .wk-fx i:nth-child(3) {
+  left: 8%;
+  right: 8%;
+  top: 72%;
+  height: 0;
+  border-top: 2px dashed #ffd27a;
+  filter: drop-shadow(0 0 6px rgba(255, 210, 122, 0.8));
+  animation: fxStitch 3.2s ease-in-out infinite;
+}
+
+.wk-fx-weave .wk-fx i:nth-child(4),
+.wk-fx-weave .wk-fx::before,
+.wk-fx-weave .wk-fx::after {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background: #ffffff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  animation: fxTwinkle 2.6s ease-in-out infinite;
+}
+
+.wk-fx-weave .wk-fx::before,
+.wk-fx-weave .wk-fx::after {
+  content: '';
+}
+
+.wk-fx-weave .wk-fx i:nth-child(4) {
+  left: 76%;
+  top: 22%;
+}
+
+.wk-fx-weave .wk-fx::before {
+  left: 16%;
+  top: 34%;
+  width: 12px;
+  height: 12px;
+  background: #ffd27a;
+  animation-delay: 0.9s;
+}
+
+.wk-fx-weave .wk-fx::after {
+  left: 58%;
+  top: 14%;
+  width: 10px;
+  height: 10px;
+  animation-delay: 1.6s;
+}
+
+@keyframes fxWeaveShift {
+  from {
+    background-position: 0 0, 0 0;
+  }
+  to {
+    background-position: 14px 0, 0 -14px;
+  }
+}
+
+@keyframes fxStitch {
+  0% {
+    clip-path: inset(-8px 100% -8px 0);
+    opacity: 1;
+  }
+  60%,
+  90% {
+    clip-path: inset(-8px 0 -8px 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(-8px 0 -8px 0);
+    opacity: 0;
+  }
+}
+
+@keyframes fxTwinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  40%,
+  60% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+/* 8 · EDITORIAL — NORTHLINE: outlined type marquee, aurora, meridian, ruled baselines */
+.wk-fx-editorial .wk-fx i:nth-child(1) {
+  left: -10%;
+  right: -10%;
+  top: -10%;
+  height: 60%;
+  background:
+    radial-gradient(ellipse at 25% 0%, rgba(19, 255, 0, 0.38), transparent 60%),
+    radial-gradient(ellipse at 75% 0%, rgba(140, 225, 255, 0.3), transparent 60%);
+  filter: blur(8px);
+  animation: fxAurora 5s ease-in-out infinite alternate;
+}
+
+.wk-fx-editorial .wk-fx i:nth-child(2) {
+  left: 0;
+  top: 34%;
+  white-space: nowrap;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2.6rem, 5vw, 5rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  animation: fxMarquee 9s linear infinite;
+}
+
+.wk-fx-editorial .wk-fx i:nth-child(2)::before {
+  content: 'NORTHLINE — NORTHLINE — NORTHLINE — NORTHLINE — NORTHLINE — NORTHLINE — ';
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.6);
+}
+
+.wk-fx-editorial .wk-fx i:nth-child(3) {
+  top: 0;
+  bottom: 0;
+  left: 6%;
+  width: 1px;
+  background: linear-gradient(180deg, #13ff00, rgba(255, 255, 255, 0.7) 40%, transparent);
+  animation: fxMeridian 3.8s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+}
+
+.wk-fx-editorial .wk-fx i:nth-child(3)::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: -4px;
+  border-left: 4.5px solid transparent;
+  border-right: 4.5px solid transparent;
+  border-bottom: 8px solid #13ff00;
+}
+
+.wk-fx-editorial .wk-fx i:nth-child(4) {
+  left: 8%;
+  right: 8%;
+  top: 76%;
+  height: 1px;
+  background: #ffffff;
+  box-shadow: 0 -10px 0 rgba(255, 255, 255, 0.35), 0 -20px 0 rgba(255, 255, 255, 0.18);
+  animation: fxWipe 3.8s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+}
+
+@keyframes fxAurora {
+  from {
+    transform: translateX(-6%) scaleY(0.85);
+    opacity: 0.55;
+  }
+  to {
+    transform: translateX(6%) scaleY(1.15);
+    opacity: 1;
+  }
+}
+
+@keyframes fxMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes fxMeridian {
+  0% {
+    left: 6%;
+    opacity: 0;
+  }
+  10%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    left: 94%;
+    opacity: 0;
+  }
+}
+
+@keyframes fxWipe {
+  0% {
+    clip-path: inset(-30px 100% -30px 0);
+  }
+  35%,
+  65% {
+    clip-path: inset(-30px 0 -30px 0);
+  }
+  100% {
+    clip-path: inset(-30px 0 -30px 100%);
+  }
+}
+
+/* 9 · NODES — HALCYON: pointer + trail revealing a generative dot grid */
+.wk-fx-nodes .wk-fx i:nth-child(1) {
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(19, 255, 0, 0.9) 1.4px, transparent 1.7px);
+  background-size: 20px 20px;
+  -webkit-mask-image: radial-gradient(circle closest-side, #000, transparent);
+  mask-image: radial-gradient(circle closest-side, #000, transparent);
+  -webkit-mask-size: 50% 50%;
+  mask-size: 50% 50%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: fxGridHunt 6s ease-in-out infinite;
+}
+
+.wk-fx-nodes .wk-fx i:nth-child(2),
+.wk-fx-nodes .wk-fx i:nth-child(3),
+.wk-fx-nodes .wk-fx i:nth-child(4) {
+  left: 15%;
+  top: 30%;
+  border-radius: 50%;
+  animation: fxPointer 6s ease-in-out infinite;
+}
+
+.wk-fx-nodes .wk-fx i:nth-child(2) {
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 1.5px solid #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  animation: fxPointer 6s ease-in-out infinite, fxClick 1.5s ease-out infinite;
+}
+
+.wk-fx-nodes .wk-fx i:nth-child(2)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.wk-fx-nodes .wk-fx i:nth-child(3) {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  background: rgba(19, 255, 0, 0.7);
+  animation-delay: 0.14s;
+}
+
+.wk-fx-nodes .wk-fx i:nth-child(4) {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: rgba(255, 255, 255, 0.5);
+  animation-delay: 0.28s;
+}
+
+@keyframes fxPointer {
+  0%,
+  100% {
+    left: 15%;
+    top: 30%;
+  }
+  25% {
+    left: 70%;
+    top: 20%;
+  }
+  50% {
+    left: 80%;
+    top: 70%;
+  }
+  75% {
+    left: 30%;
+    top: 75%;
+  }
+}
+
+@keyframes fxGridHunt {
+  0%,
+  100% {
+    -webkit-mask-position: -20% 10%;
+    mask-position: -20% 10%;
+  }
+  25% {
+    -webkit-mask-position: 90% -10%;
+    mask-position: 90% -10%;
+  }
+  50% {
+    -webkit-mask-position: 110% 90%;
+    mask-position: 110% 90%;
+  }
+  75% {
+    -webkit-mask-position: 10% 100%;
+    mask-position: 10% 100%;
+  }
+}
+
+@keyframes fxClick {
+  0%,
+  70%,
+  100% {
+    transform: scale(1);
+  }
+  80% {
+    transform: scale(0.7);
+  }
+  90% {
+    transform: scale(1.15);
+  }
+}
+
+/* 10 · PLAN — SHREE ARCHITECTS: floor plan draws itself, dimension line, sunlight sweep */
+.wk-fx-plan .wk-fx i:nth-child(1) {
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+  background-size: 26px 26px;
+  animation: fxPlanGrid 5s ease-in-out infinite;
+}
+
+.wk-fx-plan .wk-fx i:nth-child(2) {
+  top: 20%;
+  bottom: 22%;
+  left: 24%;
+  right: 24%;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  animation: fxPlanDraw 5s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+}
+
+.wk-fx-plan .wk-fx i:nth-child(3) {
+  top: 20%;
+  bottom: 22%;
+  left: 52%;
+  right: 24%;
+  border-left: 1.5px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.92)) 0 45% / 100% 1.5px no-repeat;
+  animation: fxPlanRooms 5s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+}
+
+.wk-fx-plan .wk-fx i:nth-child(4) {
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 60%;
+  background: linear-gradient(100deg, transparent, rgba(255, 214, 150, 0.32) 50%, transparent);
+  animation: fxSun 5s ease-in-out infinite;
+}
+
+.wk-fx-plan .wk-fx::before {
+  content: '';
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  bottom: 12%;
+  height: 7px;
+  border-left: 1px solid #13ff00;
+  border-right: 1px solid #13ff00;
+  background: linear-gradient(#13ff00, #13ff00) 0 50% / 100% 1px no-repeat;
+  opacity: 0;
+  animation: fxPlanDim 5s ease-in-out infinite;
+}
+
+.wk-fx-plan .wk-fx::after {
+  content: '12.0 M';
+  position: absolute;
+  left: 50%;
+  bottom: calc(12% + 3.5px);
+  transform: translate(-50%, 50%);
+  padding: 1px 6px;
+  background: rgba(0, 0, 0, 0.7);
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.15em;
+  color: #13ff00;
+  opacity: 0;
+  animation: fxPlanDim 5s ease-in-out infinite;
+}
+
+@keyframes fxPlanGrid {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fxPlanDraw {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 1;
+  }
+  35%,
+  88% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+}
+
+@keyframes fxPlanRooms {
+  0%,
+  32% {
+    clip-path: inset(0 0 100% 0);
+    opacity: 1;
+  }
+  55%,
+  88% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+}
+
+@keyframes fxPlanDim {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  55%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fxSun {
+  from {
+    left: -60%;
+  }
+  to {
+    left: 110%;
+  }
 }
 
 /* Detail Meta Information */
@@ -567,7 +1730,6 @@
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  cursor: pointer;
   transition: background-color 0.25s ease, color 0.25s ease, transform 0.2s ease;
 }
 
@@ -636,6 +1798,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wk-word,
+  .wk-char,
+  .wk-title-rule,
+  .wk-seg-fill,
   .wk-rise,
   .wk-plate,
   .wk-arrow-btn,
@@ -645,12 +1810,38 @@
     animation: none !important;
   }
 
-  .wk-prompt-pulse {
+  .wk-prompt-pulse,
+  .wk-plate-image,
+  .wk-fx,
+  .wk-fx i,
+  .wk-detail-index,
+  .wk-detail-name,
+  .wk-detail-meta,
+  .wk-detail-desc,
+  .wk-detail-tags,
+  .wk-detail-actions {
     animation: none !important;
+  }
+
+  .wk-fx {
+    display: none;
   }
 
   .wk-plate {
     clip-path: none !important;
     transform: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-word,
+  .wk-char {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .wk-title-rule {
+    transform: scaleX(1) !important;
   }
 }

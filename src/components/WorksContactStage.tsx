@@ -55,6 +55,10 @@ export default function WorksContactStage({ currentRoute = '/' }: Props) {
   const [worksTrigger, setWorksTrigger] = useState(false)
   const [pricingTrigger, setPricingTrigger] = useState(false)
   const [contactTrigger, setContactTrigger] = useState(false)
+  // Pricing may scroll internally ONLY once it has fully settled on screen.
+  // While it is still sliding in/out, the page scroll drives the stage instead.
+  const [pricingSettled, setPricingSettled] = useState(false)
+  const pricingSettledRef = useRef(false)
 
   const worksSlideRef = useRef(0)
   const rafRef = useRef(0)
@@ -93,26 +97,50 @@ export default function WorksContactStage({ currentRoute = '/' }: Props) {
   }, [])
 
   useEffect(() => {
-    const tick = () => {
-      if (isDisabled.current) {
-        rafRef.current = requestAnimationFrame(tick)
-        return
-      }
+    // Cached layout metrics: reading getBoundingClientRect / offsetHeight every
+    // frame forces layout and makes the scroll stutter, so measure only when the
+    // layout can actually change.
+    let wrapTop = 0
+    let sepHeight = Math.round(window.innerHeight * 0.28)
+    let vh = window.innerHeight
+    let lastScrollY = -1
+    let lastVert = -1
+    let lastHoriz = -1
 
+    const measure = () => {
       const wrap = wrapRef.current
+      if (!wrap) return
+      vh = window.innerHeight
+      wrapTop = wrap.getBoundingClientRect().top + window.scrollY
+      sepHeight = separatorRef.current?.offsetHeight ?? Math.round(vh * 0.28)
+      lastScrollY = -1 // force the next frame to re-apply transforms
+    }
+    measure()
+
+    const ro = new ResizeObserver(measure)
+    ro.observe(document.body)
+    if (wrapRef.current) ro.observe(wrapRef.current)
+    window.addEventListener('resize', measure)
+    window.addEventListener('load', measure)
+
+    const tick = () => {
+      rafRef.current = requestAnimationFrame(tick)
+      if (isDisabled.current) return
+
       const track = trackRef.current
       const vertTrack = verticalTrackRef.current
-      if (!wrap || !track || !vertTrack) {
-        rafRef.current = requestAnimationFrame(tick)
-        return
-      }
+      if (!track || !vertTrack) return
 
-      const svh = window.innerHeight / 100
-      const wrapTop = wrap.getBoundingClientRect().top + window.scrollY
-      const s = clamp((window.scrollY - wrapTop) / svh, 0, 1e6)
+      const y = window.scrollY
+      if (y === lastScrollY) return // nothing moved: do no work
+      lastScrollY = y
 
-      // Works entry trigger: fires when wrapper is reached
-      if (!worksFired.current && s >= 0) {
+      const svh = vh / 100
+      const s = clamp((y - wrapTop) / svh, 0, 1e6)
+
+      // Works entry trigger: fire as soon as the stage starts rising into view
+      // (not only once it is pinned), so the opening animation is actually seen.
+      if (!worksFired.current && wrapTop - y <= vh * 0.6) {
         worksFired.current = true
         setWorksTrigger(true)
       }
@@ -121,55 +149,71 @@ export default function WorksContactStage({ currentRoute = '/' }: Props) {
       const sVertStart = HOLD_WORKS
       const qVert = clamp((s - sVertStart) / VERTICAL_WORKS_PRICING, 0, 1)
       worksSlideRef.current = qVert
-      const easedVert = easeInOut(qVert)
 
-      // Travel distance: full height of Works (window.innerHeight) + separator buffer
-      const sepHeight =
-        separatorRef.current?.offsetHeight ?? Math.round(window.innerHeight * 0.28)
-      const travelY = window.innerHeight + sepHeight
-      vertTrack.style.transform = `translateY(${-easedVert * travelY}px)`
+      // Step 2: Horizontal slide from Pricing to Contact (Contact enters from LEFT)
+      const sHorizStart = sVertStart + VERTICAL_WORKS_PRICING + HOLD_PRICING
+      const qHoriz = clamp((s - sHorizStart) / SLIDE_PRICING_CONTACT, 0, 1)
 
-      // Works gracefully fades out as it scrolls up into the buffer
-      if (worksSubpanelRef.current) {
-        const worksOpacity = clamp(1 - qVert * 2.2, 0, 1)
-        worksSubpanelRef.current.style.opacity = worksOpacity.toString()
+      if (qVert !== lastVert) {
+        lastVert = qVert
+        const easedVert = easeInOut(qVert)
+        // Travel distance: full height of Works + separator buffer
+        const travelY = vh + sepHeight
+        vertTrack.style.transform = `translate3d(0, ${(-easedVert * travelY).toFixed(2)}px, 0)`
+
+        // Works gracefully fades out as it scrolls up into the buffer
+        if (worksSubpanelRef.current) {
+          worksSubpanelRef.current.style.opacity = clamp(1 - qVert * 2.2, 0, 1).toFixed(3)
+        }
+      }
+
+      if (qHoriz !== lastHoriz) {
+        lastHoriz = qHoriz
+        const easedHoriz = easeInOut(qHoriz)
+        track.style.transform = `translate3d(${(-100 * (1 - easedHoriz)).toFixed(3)}vw, 0, 0)`
+
+        // Contact parallax lag: -6vw -> 0 across the horizontal slide
+        if (contactParallaxRef.current) {
+          contactParallaxRef.current.style.transform = `translate3d(${((1 - easedHoriz) * -6).toFixed(3)}vw, 0, 0)`
+        }
       }
 
       // Pricing entry trigger: fires at qVert >= 0.45, resets when scrolling back up (qVert < 0.20)
       if (qVert >= 0.45 && !pricingFired.current) {
         pricingFired.current = true
         setPricingTrigger(true)
-      } else if (qVert < 0.20 && pricingFired.current) {
+      } else if (qVert < 0.2 && pricingFired.current) {
         pricingFired.current = false
         setPricingTrigger(false)
       }
 
-      // Step 2: Horizontal slide from Pricing to Contact (Contact enters from LEFT)
-      const sHorizStart = sVertStart + VERTICAL_WORKS_PRICING + HOLD_PRICING
-      const qHoriz = clamp((s - sHorizStart) / SLIDE_PRICING_CONTACT, 0, 1)
-      const easedHoriz = easeInOut(qHoriz)
-      track.style.transform = `translateX(${-100 * (1 - easedHoriz)}vw)`
-
-      // Contact parallax lag: -6vw -> 0 across the horizontal slide
-      if (contactParallaxRef.current) {
-        const lag = (1 - easedHoriz) * -6
-        contactParallaxRef.current.style.transform = `translateX(${lag}vw)`
+      // Pricing is "settled" only when it is fully in place (vertical done, horizontal
+      // not started). Small hysteresis so it doesn't flicker at the edges.
+      const settled = pricingSettledRef.current
+        ? qVert > 0.985 && qHoriz < 0.02
+        : qVert >= 0.999 && qHoriz <= 0.0
+      if (settled !== pricingSettledRef.current) {
+        pricingSettledRef.current = settled
+        setPricingSettled(settled)
       }
 
       // Contact entry trigger: fires at qHoriz >= 0.45, resets when scrolling back right (qHoriz < 0.20)
       if (qHoriz >= 0.45 && !contactFired.current) {
         contactFired.current = true
         setContactTrigger(true)
-      } else if (qHoriz < 0.20 && contactFired.current) {
+      } else if (qHoriz < 0.2 && contactFired.current) {
         contactFired.current = false
         setContactTrigger(false)
       }
-
-      rafRef.current = requestAnimationFrame(tick)
     }
 
     rafRef.current = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafRef.current)
+    return () => {
+      cancelAnimationFrame(rafRef.current)
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('load', measure)
+    }
   }, [])
 
   return (
@@ -218,6 +262,7 @@ export default function WorksContactStage({ currentRoute = '/' }: Props) {
               <div className="wc-subpanel wc-subpanel-pricing">
                 <PricingSection
                   triggerEntry={pricingTrigger}
+                  scrollEnabled={isDisabled.current ? true : pricingSettled}
                   isStandalone={currentRoute === '/pricing'}
                 />
               </div>
